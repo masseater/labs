@@ -8,8 +8,7 @@ import {
 import { headerLines, sourceHash } from "security-headers/static";
 import type { Plugin, Rolldown } from "vite-plus";
 
-import { CF_BEACON_TOKEN } from "./cloudflare.ts";
-import { ASSETS_DIR, PAGE_SCRIPT_SOURCES } from "./pages.ts";
+import { ASSETS_DIR, CF_BEACON_TOKEN, PAGE_SCRIPT_SOURCES } from "#/shared/config/index.ts";
 
 const HEADERS_FILE = "_headers";
 const PAGE_HTML = /^(?<page>.+)\/index\.html$/u;
