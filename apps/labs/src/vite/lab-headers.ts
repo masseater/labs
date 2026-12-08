@@ -1,7 +1,7 @@
 import { staticPageHeaders } from "@r_masseater/workers-otel/security-headers/vite";
 import type { Plugin } from "vite-plus";
 
-import { ASSETS_DIR, PAGE_PERMISSIONS, PAGE_SCRIPT_SOURCES } from "#/shared/config/index.ts";
+import { ASSETS_DIR, PAGE_PERMISSIONS, PAGE_SCRIPT_SOURCES } from "#/config/index.ts";
 
 export const labHeaders = (): Plugin =>
   staticPageHeaders({
