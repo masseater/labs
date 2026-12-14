@@ -1,8 +1,8 @@
 import { Option, Predicate, String as Str, pipe } from "effect";
 
-import { HARNESS_SEED, seededDraw } from "#/seeded.test.support.ts";
+import { HARNESS_SEED, seededDraw } from "#/compare-upstream/index.ts";
 
-/** @hime5 utsushimi.harness-init.test.support.name */
+/** @hime5 utsushimi.harness-init.name */
 const NAME = "getContext";
 Math.random = seededDraw(HARNESS_SEED);
 
