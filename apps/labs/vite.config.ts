@@ -1,10 +1,5 @@
-import {
-  alchemyTasks,
-  deployCheckedBy,
-  servesPage,
-} from "@masseater.dev/cloudflare-account/run-tasks";
 import { publishUpstream } from "@masseater.dev/utsushimi/vite";
-import { lapse } from "@r_masseater/workers-otel/lapse";
+import { alchemyTasks, deployCheckedBy, servesPage } from "@r_masseater/cloudflare-site/run-tasks";
 import tailwindcss from "@tailwindcss/vite";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 import { viteStaticCopy } from "vite-plugin-static-copy";
@@ -62,7 +57,6 @@ export default defineConfig({
   },
   test: { pool: "threads", include: ["../src/**/*.test.ts"] },
   plugins: [
-    lapse(),
     tailwindcss(),
     viewTransitions(),
     labHeaders(),

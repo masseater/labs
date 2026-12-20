@@ -8,7 +8,7 @@
     "#/*": "./src/*"
   },
   "dependencies": {
-    "@masseater.dev/cloudflare-account": "workspace:*"
+    "@r_masseater/cloudflare-site": "catalog:"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",

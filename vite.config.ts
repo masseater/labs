@@ -1,0 +1,37 @@
+import { repositoryConfig } from "@r_masseater/msch/config";
+import { defineConfig } from "vite-plus";
+
+/** @hime5 labs-repository.vite-config.built */
+const built = await repositoryConfig({
+  root: import.meta.dirname,
+  usage: { endpoint: "https://telemetry.masseater.dev" },
+  fallow: {
+    production: true,
+    entry: ["**/*.test.html"],
+    rules: {
+      "coverage-gaps": "off",
+    },
+    typeAware: {
+      apiEntryPoints: ["vite.config.ts"],
+    },
+  },
+  run: {
+    remoteCache: "https://task-cache.masseater.dev/projects/labs",
+  },
+});
+
+export default defineConfig({
+  ...built,
+  skills: {
+    "artouc/stop-describe-ui": {
+      commit: "251a859f6e40645030e1ae69fa4b501c851eac9c",
+      root: "skills",
+      skills: ["stop-describing-ui"],
+    },
+    "Effect-TS/skills": {
+      commit: "155c50c911f9c99c294ef8a4461981c5bbe6453e",
+      root: "skills",
+      skills: ["effect-ts"],
+    },
+  },
+});
