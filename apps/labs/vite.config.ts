@@ -1,5 +1,5 @@
 import { publishUpstream } from "@masseater.dev/utsushimi/vite";
-import { alchemyTasks, deployCheckedBy, servesPage } from "@r_masseater/cloudflare-site/run-tasks";
+import { ownerSiteRun, servesPage } from "@r_masseater/cloudflare-site/run-tasks";
 import tailwindcss from "@tailwindcss/vite";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 import { viteStaticCopy } from "vite-plugin-static-copy";
@@ -34,15 +34,9 @@ export default defineConfig({
       ],
     },
   },
-  run: {
-    tasks: {
-      ...alchemyTasks,
-      "deploy:bootstrap": deployCheckedBy({
-        stage: "prod",
-        checks: [servesPage({ url: `https://${ZONE}/${FIRST_PAGE}/`, marker: FIRST_PAGE_TITLE })],
-      }),
-    },
-  },
+  run: ownerSiteRun([
+    servesPage({ url: `https://${ZONE}/${FIRST_PAGE}/`, marker: FIRST_PAGE_TITLE }),
+  ]),
   root: "pages",
   publicDir: "../public",
   build: {
