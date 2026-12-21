@@ -19,10 +19,12 @@ catalog:
   "@fontsource/shippori-mincho-b1": 5.3.1
   "@fontsource/zen-kaku-gothic-new": 5.3.2
   "@mediapipe/tasks-vision": 1.4.0
-  "@r_masseater/cloudflare-site": 0.1.0
-  "@r_masseater/msch": 0.194.0
-  "@r_masseater/quinvaro": 0.2.0
-  "@r_masseater/react-ui": 0.6.3
+  "@opentelemetry/api": 1.10.0
+  "@r_masseater/cloudflare-site": 0.1.2
+  "@r_masseater/msch": 0.195.4
+  "@r_masseater/plover": 0.1.0
+  "@r_masseater/quinvaro": 0.2.1
+  "@r_masseater/react-ui": 0.6.4
   "@r_masseater/workers-otel": 0.18.0
   "@tailwindcss/vite": 4.3.5
   "@types/node": 26.6.12
@@ -48,7 +50,6 @@ catalogs:
     typescript: 7.1.0-beta
     vite-plus: 1.11.1
 overrides:
-  workerd: 1.20261214.1 # exit: npm:@alchemy.run/cloudflare-runtime requires workerd@>=1.20261208.1
   vite@*: "catalog:" # exit: unused
   glob@>=9.0.0 <=14.0.5: ^14.0.6 # exit: unused
   "capnp-es>typescript": "-" # exit: npm:capnp-es drops typescript || npm:capnp-es allows typescript@>=7

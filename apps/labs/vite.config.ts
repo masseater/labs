@@ -18,6 +18,9 @@ const pagePath = (page: string): string =>
 
 export default defineConfig({
   msch: {
+    devDependencies: {
+      "workers-otel needs the OpenTelemetry API as a peer": { use: ["instrumentation"] },
+    },
     fallow: {
       ignoreDependencies: [
         "@fontsource/dela-gothic-one",
