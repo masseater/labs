@@ -18,7 +18,6 @@
     "@fontsource/ibm-plex-mono": "catalog:",
     "@fontsource/shippori-mincho-b1": "catalog:",
     "@fontsource/zen-kaku-gothic-new": "catalog:",
-    "@masseater.dev/utsushimi": "workspace:*",
     "@opentelemetry/api": "catalog:",
     "@r_masseater/plover": "catalog:",
     "@r_masseater/react-ui": "catalog:",
@@ -31,6 +30,7 @@
     "effect": "catalog:stack",
     "three": "catalog:",
     "typescript": "catalog:stack",
+    "utsushimi": "workspace:*",
     "vite": "catalog:",
     "vite-plugin-static-copy": "catalog:",
     "vite-plus": "catalog:stack"

@@ -1,7 +1,7 @@
-import { publishUpstream } from "@masseater.dev/utsushimi/vite";
 import { ownerSiteRun, servesPage } from "@r_masseater/cloudflare-site/run-tasks";
 import tailwindcss from "@tailwindcss/vite";
 import { Array as Arr, Record as Rec, pipe } from "effect";
+import { publishUpstream } from "utsushimi/vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 import { defineConfig } from "vite-plus";
 
