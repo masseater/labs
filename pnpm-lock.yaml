@@ -365,9 +365,6 @@ importers:
       '@fontsource/zen-kaku-gothic-new':
         specifier: 'catalog:'
         version: 5.3.2
-      '@masseater.dev/utsushimi':
-        specifier: workspace:*
-        version: link:../../libs/utsushimi
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -404,6 +401,9 @@ importers:
       typescript:
         specifier: catalog:stack
         version: 7.1.0-beta
+      utsushimi:
+        specifier: workspace:*
+        version: link:../../libs/utsushimi
       vite:
         specifier: 'catalog:'
         version: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.1.0-beta)(yaml@2.9.1)'
