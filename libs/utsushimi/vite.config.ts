@@ -1,4 +1,4 @@
-import { LOCKED } from "@r_masseater/msch/locked-inputs";
+import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { browserTest } from "@r_masseater/react-ui/browser-test/vite";
 import { defineConfig } from "vite-plus";
 
@@ -19,7 +19,7 @@ export default defineConfig({
   optimizeDeps: { include: ["@mediapipe/tasks-vision", "@r_masseater/quinvaro", "twgl.js"] },
   run: {
     tasks: {
-      test: { command: "vp test run", cache: LOCKED },
+      test: { command: "vp test run", cache: lockedCache() },
     },
   },
 });
