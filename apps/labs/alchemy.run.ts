@@ -16,11 +16,11 @@ const route = (path: string): Readonly<{ pattern: string; zoneName: string }> =>
 const routes = pipe([...PAGES, ASSETS_DIR], Arr.map(route));
 
 /** @hime5 labs.alchemy.run.site */
-const site = Website.StaticSite("Labs", { ...ownerSiteDefaults, logpush: true, routes });
+const site = Website.StaticSite("Labs", { ...ownerSiteDefaults(), logpush: true, routes });
 
 export default Stack(
   APP_NAME,
-  tracedStackProps,
+  tracedStackProps(),
   Effect.gen(function* stack() {
     const { url } = yield* site;
     yield* requireAppPrefix;

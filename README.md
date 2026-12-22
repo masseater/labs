@@ -2,7 +2,7 @@
 
 ![Labs logo](.github/logo.svg)
 
-Labs is a set of small experiment pages on [masseater.dev](https://masseater.dev) that run without React, such as a seed-pod rattle synthesizer and a character that follows your mouse, camera or voice. This repository holds the pages and the engine that moves the character.
+Labs is a set of small experiment pages on [masseater.dev](https://masseater.dev) that run without React, such as [a seed-pod rattle synthesizer](https://masseater.dev/pod-rattle/) and [a character that follows your mouse, camera or voice](https://masseater.dev/utsushimi/). This repository holds the pages and the engine that moves the character.
 
 ## Usage
 
