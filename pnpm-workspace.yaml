@@ -12,8 +12,8 @@ catalogMode: prefer
 
 catalog:
   "@cloudflare/workers-types": 5.20261217.1
-  "@effect/platform-node": 4.2.1
-  "@effect/vitest": 4.2.1
+  "@effect/platform-node": 4.2.2
+  "@effect/vitest": 4.2.2
   "@fontsource/dela-gothic-one": 5.3.1
   "@fontsource/ibm-plex-mono": 5.3.2
   "@fontsource/shippori-mincho-b1": 5.3.1
@@ -43,7 +43,7 @@ catalogs:
     "@alchemy.run/cloudflare": 2.0.0-beta.88
     "@effect/tsgo": 0.79.0
     alchemy: 2.0.0-beta.88
-    effect: 4.2.1
+    effect: 4.2.2
     fallow: 3.59.1
     fallow-type-aware: 3.59.1
     tsrs: 7.1.0
@@ -79,7 +79,7 @@ audit:
 patchedDependencies:
   "alchemy@2.0.0-beta.88": patches/alchemy@2.0.0-beta.88.patch # exit: npm:alchemy@>2.0.0-beta.88
   "@alchemy.run/cloudflare@2.0.0-beta.88": patches/@alchemy.run__cloudflare@2.0.0-beta.88.patch # exit: npm:@alchemy.run/cloudflare@>2.0.0-beta.88
-  "effect@4.2.1": patches/effect@4.2.1.patch # exit: npm:effect@>4.2.1
+  "effect@^4.2.2": patches/effect.patch # exit: npm:effect@>=4.3.0
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - "@r_masseater/*"
