@@ -20,12 +20,12 @@ catalog:
   "@fontsource/zen-kaku-gothic-new": 5.3.2
   "@mediapipe/tasks-vision": 1.5.0
   "@opentelemetry/api": 1.10.0
-  "@r_masseater/cloudflare-site": 0.3.3
-  "@r_masseater/msch": 0.199.1
-  "@r_masseater/plover": 0.5.3
+  "@r_masseater/cloudflare-site": 0.3.4
+  "@r_masseater/msch": 0.200.0
+  "@r_masseater/plover": 0.5.4
   "@r_masseater/quinvaro": 0.5.0
-  "@r_masseater/react-ui": 0.7.1
-  "@r_masseater/workers-otel": 0.20.0
+  "@r_masseater/react-ui": 0.7.2
+  "@r_masseater/workers-otel": 0.20.1
   "@tailwindcss/vite": 4.3.5
   "@types/node": 26.6.12
   "@vitest/browser-playwright": 5.1.2
