@@ -1,5 +1,4 @@
 import { ownerSiteRun, servesPage } from "@r_masseater/cloudflare-site/run-tasks";
-import tailwindcss from "@tailwindcss/vite";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 import { publishUpstream } from "utsushimi/vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
@@ -55,7 +54,6 @@ export default defineConfig({
   },
   test: { pool: "threads", include: ["../src/**/*.test.ts"] },
   plugins: [
-    tailwindcss(),
     viewTransitions(),
     labHeaders(),
     publishUpstream("utsushimi/upstream/"),
