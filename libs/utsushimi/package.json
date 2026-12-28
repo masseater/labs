@@ -21,7 +21,6 @@
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
-    "@r_masseater/react-ui": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "dejavu-fonts-ttf": "catalog:",
     "typescript": "catalog:stack",

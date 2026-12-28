@@ -22,6 +22,7 @@ export default defineConfig({
       "workers-otel needs the OpenTelemetry API as a peer": { use: ["instrumentation"] },
     },
     fallow: {
+      dynamicallyLoaded: ["src/vite/view-transition.css"],
       ignoreDependencies: [
         "@fontsource/dela-gothic-one",
         "@fontsource/ibm-plex-mono",
