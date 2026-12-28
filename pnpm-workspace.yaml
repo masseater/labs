@@ -21,7 +21,7 @@ catalog:
   "@mediapipe/tasks-vision": 1.5.0
   "@opentelemetry/api": 1.10.0
   "@r_masseater/cloudflare-site": 0.5.2
-  "@r_masseater/msch": 0.208.1
+  "@r_masseater/msch": 0.212.0
   "@r_masseater/plover": 0.8.0
   "@r_masseater/quinvaro": 0.5.3
   "@r_masseater/workers-otel": 0.21.0
@@ -31,7 +31,6 @@ catalog:
   d3-array: 3.2.5
   d3-polygon: 3.0.2
   dejavu-fonts-ttf: 2.37.3
-  oxlint-tsgolint: 7.1.2000
   three: 0.188.0
   twgl.js: 7.0.6
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
@@ -86,13 +85,11 @@ minimumReleaseAgeExclude:
   - "@distilled.cloud/*"
   - vite-plus
   - oxlint
-  - oxlint-tsgolint
   - oxfmt
   - tsrs
   - vitest
   - "@voidzero-dev/*"
   - "@oxlint/*"
-  - "@oxlint-tsgolint/*"
   - "@oxfmt/*"
   - "@oxc-project/*"
   - "@tsrs/*"
