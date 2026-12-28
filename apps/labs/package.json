@@ -20,7 +20,6 @@
     "@fontsource/zen-kaku-gothic-new": "catalog:",
     "@opentelemetry/api": "catalog:",
     "@r_masseater/plover": "catalog:",
-    "@r_masseater/react-ui": "catalog:",
     "@r_masseater/workers-otel": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@webxr-input-profiles/assets": "catalog:",

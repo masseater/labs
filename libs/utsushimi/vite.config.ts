@@ -1,5 +1,5 @@
+import { browserTest } from "@r_masseater/msch/browser-test";
 import { lockedCache } from "@r_masseater/msch/locked-inputs";
-import { browserTest } from "@r_masseater/react-ui/browser-test/vite";
 import { defineConfig } from "vite-plus";
 
 import { VIEW_SIZE } from "./src/compare-upstream/index.ts";
