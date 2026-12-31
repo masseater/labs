@@ -32,7 +32,7 @@ catalog:
   d3-polygon: 3.0.2
   dejavu-fonts-ttf: 2.37.3
   three: 0.188.0
-  twgl.js: 7.0.6
+  twgl.js: 7.0.7
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vite-plugin-static-copy: 4.1.1
 catalogs:
