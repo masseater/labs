@@ -14,10 +14,10 @@ catalog:
   "@cloudflare/workers-types": 5.20261225.1
   "@effect/platform-node": 4.2.3
   "@effect/vitest": 4.2.3
-  "@fontsource/dela-gothic-one": 6.0.0
+  "@fontsource/dela-gothic-one": 6.0.1
   "@fontsource/ibm-plex-mono": 6.0.1
-  "@fontsource/shippori-mincho-b1": 6.0.0
-  "@fontsource/zen-kaku-gothic-new": 6.0.0
+  "@fontsource/shippori-mincho-b1": 6.0.1
+  "@fontsource/zen-kaku-gothic-new": 6.0.1
   "@mediapipe/tasks-vision": 1.5.0
   "@opentelemetry/api": 1.10.0
   "@r_masseater/cloudflare-site": 0.7.5
