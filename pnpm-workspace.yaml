@@ -11,7 +11,7 @@ fetchRetryMaxtimeout: 120000
 catalogMode: prefer
 
 catalog:
-  "@cloudflare/workers-types": 5.20261225.1
+  "@cloudflare/workers-types": 5.20261227.1
   "@effect/platform-node": 4.2.3
   "@effect/vitest": 4.2.3
   "@fontsource/dela-gothic-one": 6.0.1
