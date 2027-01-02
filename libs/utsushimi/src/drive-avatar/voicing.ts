@@ -1,6 +1,6 @@
 import { Option, Record as Rec } from "effect";
 
-import { ONE, ZERO } from "#/consts.ts";
+import { FULL, NO_AMOUNT } from "#/consts.ts";
 import type { AvatarSpec } from "#/rig/index.ts";
 import type { Vowel, VowelWeights } from "#/vowels.ts";
 
@@ -31,7 +31,7 @@ const VOICING = {
 };
 
 /** @hime5 utsushimi.voicing.loud */
-const LOUD: Omit<VowelInput, "weights"> = { volume: ONE, voiced: ONE, loud: Option.some(ONE) };
+const LOUD: Omit<VowelInput, "weights"> = { volume: FULL, voiced: FULL, loud: Option.some(FULL) };
 
 export class Voicing {
   readonly #parts: VoicingParts;
@@ -40,15 +40,15 @@ export class Voicing {
   #vowel: Option.Option<Vowel>;
   #talk: Option.Option<number>;
   #lipDemo: Option.Option<number>;
-  #voice: Voice = { weights: SILENT, volume: ZERO };
+  #voice: Voice = { weights: SILENT, volume: NO_AMOUNT };
 
   public constructor(parts: VoicingParts) {
     this.#parts = parts;
     this.#vowels = new VowelMouth(parts.spec, parts.params.defaults);
     this.#talkLine = Rehearse.lineOf(parts.spec.talkDemo ?? VOICING.talk);
     this.#vowel = parts.vowel;
-    this.#talk = Option.liftPredicate(ZERO, () => parts.talkDemo);
-    this.#lipDemo = Option.liftPredicate(ZERO, () => parts.lipDemo);
+    this.#talk = Option.liftPredicate(NO_AMOUNT, () => parts.talkDemo);
+    this.#lipDemo = Option.liftPredicate(NO_AMOUNT, () => parts.lipDemo);
   }
 
   public get voice(): Voice {
@@ -84,7 +84,7 @@ export class Voicing {
   };
 
   public readonly rest = (): void => {
-    this.#voice = { ...this.#voice, volume: ZERO };
+    this.#voice = { ...this.#voice, volume: NO_AMOUNT };
     const { resting } = this.#vowels;
     for (const [key, param] of Rec.toEntries(SHAPE_TARGETS)) {
       this.#parts.params.aim(param, resting[key]);

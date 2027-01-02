@@ -1,17 +1,15 @@
 import { Option, String as Str } from "effect";
 
-import { ONE } from "#/consts.ts";
-import { NONE } from "#/gl/index.ts";
+import { FULL } from "#/consts.ts";
+import { UNMASKED } from "#/gl/index.ts";
 import type { Selector } from "#/gl/index.ts";
 
-import type { Rig } from "./clump.ts";
 import type { Eye } from "./eye.ts";
-import type { Group } from "./group.ts";
-import type { Deform } from "./hair.ts";
-import { EYE_SIDE } from "./key-eye-build.ts";
-import type { EyeSide } from "./key-eye-build.ts";
-import type { AvatarSpec, Layer } from "./spec.ts";
-import type { EyeTune, Params, UserTaste } from "./tables.ts";
+import type { Rig, Deform } from "./hair-sway/index.ts";
+import type { Group, EyeTune, Params, UserTaste } from "./head-space/index.ts";
+import { EYE_SIDE } from "./key-picture/index.ts";
+import type { EyeSide } from "./key-picture/index.ts";
+import type { AvatarSpec, Layer } from "./load-avatar/index.ts";
 
 /** @hime5 utsushimi.part.part */
 export interface Part {
@@ -24,12 +22,12 @@ export interface Part {
   readonly diff: Option.Option<string>;
 }
 
-const opaque = (): number => ONE;
+const opaque = (): number => FULL;
 
 /** @hime5 utsushimi.part.part-defaults */
 export const PART_DEFAULTS = {
-  first: NONE,
-  second: NONE,
+  first: UNMASKED,
+  second: UNMASKED,
   alpha: opaque,
   lashFree: false,
   diff: Option.none<string>(),

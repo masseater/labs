@@ -1,7 +1,7 @@
 import { Option } from "effect";
 
-import { ZERO } from "#/consts.ts";
-import type { Weights } from "#/weights.ts";
+import { NO_AMOUNT } from "#/consts.ts";
+import type { KeyMouth } from "#/rig/index.ts";
 
 import { Blink } from "./blink.ts";
 import { Expression } from "./expression.ts";
@@ -9,7 +9,6 @@ import { NEUTRAL, expressionsOf } from "./expressions.ts";
 import { Inputs } from "./inputs.ts";
 import type { InputParts, Sources } from "./inputs.ts";
 import { MouthKeys } from "./mouth-keys.ts";
-import type { MouthView } from "./mouth-keys.ts";
 import { ParamState } from "./params.ts";
 import { MODE } from "./setup.ts";
 import type { DirectorSetup, Mode } from "./setup.ts";
@@ -29,10 +28,10 @@ export class Director {
   readonly #listeners: ((mode: Mode) => void)[] = [];
   readonly #faces: ((name: string) => void)[] = [];
   #mode: Mode;
-  #lastLive: Mode = "mouse";
+  #lastLive: Mode = MODE.mouse;
   #fixed = false;
   #idle = true;
-  #now = ZERO;
+  #now = NO_AMOUNT;
 
   public constructor(setup: DirectorSetup) {
     this.params = new ParamState(setup.defaults);
@@ -104,7 +103,7 @@ export class Director {
       this.setMode(MODE.mouse);
     }
     if (!this.#blink.running) {
-      this.#blink.schedule(ZERO);
+      this.#blink.schedule(NO_AMOUNT);
     }
   };
 
@@ -124,7 +123,7 @@ export class Director {
   };
 
   readonly #blinkFree = (): boolean =>
-    this.#tune.exprLive > ZERO && this.#mode !== MODE.manual && !this.#blink.running;
+    this.#tune.exprLive > NO_AMOUNT && this.#mode !== MODE.manual && !this.#blink.running;
 
   public readonly step = (
     time: number,
@@ -136,14 +135,17 @@ export class Director {
     const elapsed = this.expression.elapsed(time);
     this.expression.step(at.dt, { time, live: this.#tune.exprLive });
     const hide =
-      this.#tune.exprLive > ZERO &&
+      this.#tune.exprLive > NO_AMOUNT &&
       this.#mode !== MODE.manual &&
       elapsed < DIRECTOR.hideFor &&
       this.#blink.running;
     this.expression.weigh(at.diffs, { dt: at.dt, hide, elapsed });
   };
 
-  public readonly mouthTargets = (view: MouthView, dt: number): Weights => {
+  public readonly mouthTargets = (
+    view: KeyMouth,
+    dt: number,
+  ): ReturnType<MouthKeys["targetsOf"]> => {
     const { current, defaults } = this.params;
     return this.#mouthKeys.targetsOf(view, {
       dt,

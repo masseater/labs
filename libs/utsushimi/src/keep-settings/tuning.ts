@@ -1,7 +1,7 @@
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import type { Knobs } from "#/knobs.ts";
-import { Num } from "#/num.ts";
+import { Curves } from "#/num.ts";
 import { EYE_TUNE_TABLE, PHYS_TABLE, SHAPE_TABLE, TUNE_TABLE, USER_TABLE } from "#/rig/index.ts";
 import type { Phys, ShapeKnob } from "#/rig/index.ts";
 import { Storage } from "#/storage.ts";
@@ -10,7 +10,7 @@ import type { Vowel } from "#/vowels.ts";
 
 import type { ModelKeys } from "./keys.ts";
 import { Restore } from "./restore.ts";
-import { TableSchema, Values } from "./values.ts";
+import { TableSchema, StoredTable } from "./values.ts";
 import type { Table } from "./values.ts";
 
 export type TuneKey = keyof typeof TUNE_TABLE;
@@ -53,7 +53,7 @@ const readTable = (key: string): Table =>
   Option.getOrElse(Storage.read(key, TableSchema), (): Table => ({}));
 
 const inner = (table: Table, key: string): Table =>
-  Values.tableOf(Option.getOrElse(Rec.get(table, key), (): unknown => ({})));
+  StoredTable.tableOf(Option.getOrElse(Rec.get(table, key), (): unknown => ({})));
 
 const renameEntry =
   (values: Numbers) =>
@@ -72,7 +72,7 @@ const renamedIn = (names: Names, values: Numbers): Numbers =>
   pipe(Rec.toEntries(names), Arr.map(swapEntry), Arr.flatMap(renameEntry(values)), Rec.fromEntries);
 
 const eyeKey = (keys: ModelKeys, eyeTune: Knobs<EyeKey>): string =>
-  keys.eye(Values.jsonOf(Rec.values(eyeTune.defaults)));
+  keys.eye(StoredTable.jsonOf(Rec.values(eyeTune.defaults)));
 
 const physDefaults = (phys: Phys): readonly unknown[] => [
   phys.spec.id,
@@ -82,63 +82,70 @@ const physDefaults = (phys: Phys): readonly unknown[] => [
 
 const physKey = (keys: ModelKeys, list: readonly Phys[]): string => {
   const defaults = pipe(list, Arr.map(physDefaults));
-  return keys.phys(Values.jsonOf(defaults));
+  return keys.phys(StoredTable.jsonOf(defaults));
 };
 
-const fillShape = (shape: Knobs<ShapeKnob>, given: unknown): void => {
-  Restore.fill(shape, SHAPE_TABLE, renamedIn(SHAPE_NAMES, Values.numbersOf(given)));
+const fillShape = (shape: Knobs<ShapeKnob>, given: unknown): Knobs<ShapeKnob> => {
+  Restore.fill(shape, SHAPE_TABLE, renamedIn(SHAPE_NAMES, StoredTable.numbersOf(given)));
+  return shape;
 };
 
-const loadTuning = (keys: ModelKeys, tuning: Tuning, set: Table): void => {
-  Restore.fill(tuning.tune, TUNE_TABLE, Values.numbersOf(readTable(keys.tune)));
-  Restore.fill(tuning.tune, TUNE_TABLE, Values.finiteOf(inner(set, "tune")));
+const loadTuning = (keys: ModelKeys, tuning: Tuning, set: Table): Tuning => {
+  Restore.fill(tuning.tune, TUNE_TABLE, StoredTable.numbersOf(readTable(keys.tune)));
+  Restore.fill(tuning.tune, TUNE_TABLE, StoredTable.finiteOf(inner(set, "tune")));
   const saved = readTable(keys.shapes);
   const fromUrl = inner(set, "vowels");
   for (const vowel of VOWELS) {
     fillShape(tuning.shapes[vowel], inner(saved, vowel));
-    fillShape(tuning.shapes[vowel], Values.finiteOf(inner(fromUrl, vowel)));
+    fillShape(tuning.shapes[vowel], StoredTable.finiteOf(inner(fromUrl, vowel)));
   }
+  return tuning;
 };
 
 const loadEye = (
   keys: ModelKeys,
   eyeTune: Knobs<EyeKey>,
   given: { readonly set: Table; readonly direct: Numbers },
-): void => {
+): Knobs<EyeKey> => {
   const saved = readTable(eyeKey(keys, eyeTune));
-  Restore.fill(eyeTune, EYE_TUNE_TABLE, Values.numbersOf(saved));
+  Restore.fill(eyeTune, EYE_TUNE_TABLE, StoredTable.numbersOf(saved));
   Restore.place(eyeTune, given.direct);
-  Restore.fill(eyeTune, EYE_TUNE_TABLE, Values.finiteOf(inner(given.set, "eye")));
+  Restore.fill(eyeTune, EYE_TUNE_TABLE, StoredTable.finiteOf(inner(given.set, "eye")));
+  return eyeTune;
 };
 
-const tasteFrom = (list: readonly Phys[], values: Numbers): void => {
+const tasteFrom = (list: readonly Phys[], values: Numbers): readonly Phys[] => {
   for (const phys of list) {
     Restore.fill(phys.tuning, TASTE, renamedOut({ [phys.spec.id]: "taste" }, values));
   }
+  return list;
 };
 
 const loadUser = (
   keys: ModelKeys,
   parts: { readonly user: Knobs<UserKey>; readonly list: readonly Phys[]; readonly set: Table },
-): void => {
+): readonly Phys[] => {
   const saved = readTable(keys.user);
-  Restore.fill(parts.user, USER_TABLE, Values.numbersOf(saved));
-  tasteFrom(parts.list, Values.numbersOf(inner(saved, "phys")));
-  Restore.fill(parts.user, USER_TABLE, Values.finiteOf(inner(parts.set, "user")));
-  tasteFrom(parts.list, Values.finiteOf(inner(parts.set, "uphys")));
+  Restore.fill(parts.user, USER_TABLE, StoredTable.numbersOf(saved));
+  tasteFrom(parts.list, StoredTable.numbersOf(inner(saved, "phys")));
+  Restore.fill(parts.user, USER_TABLE, StoredTable.finiteOf(inner(parts.set, "user")));
+  tasteFrom(parts.list, StoredTable.finiteOf(inner(parts.set, "uphys")));
+  return parts.list;
 };
 
-const fillPhys = (phys: Phys, values: Numbers): void => {
+const fillPhys = (phys: Phys, values: Numbers): Phys => {
   Restore.fill(phys.tuning, PHYS_BOUNDS, renamedIn(PHYS_NAMES, values));
+  return phys;
 };
 
-const loadPhys = (keys: ModelKeys, list: readonly Phys[], set: Table): void => {
+const loadPhys = (keys: ModelKeys, list: readonly Phys[], set: Table): readonly Phys[] => {
   const saved = readTable(physKey(keys, list));
   const fromUrl = inner(set, "phys");
   for (const phys of list) {
-    fillPhys(phys, Values.numbersOf(inner(saved, phys.spec.id)));
-    fillPhys(phys, Values.finiteOf(inner(fromUrl, phys.spec.id)));
+    fillPhys(phys, StoredTable.numbersOf(inner(saved, phys.spec.id)));
+    fillPhys(phys, StoredTable.finiteOf(inner(fromUrl, phys.spec.id)));
   }
+  return list;
 };
 
 const write = (key: string, value: Table): Option.Option<string> =>
@@ -152,7 +159,7 @@ const saveEye = (keys: ModelKeys, eyeTune: Knobs<EyeKey>): Option.Option<string>
 
 const physEntry = (phys: Phys): readonly [string, Numbers] => [
   phys.spec.id,
-  pipe(renamedOut(PHYS_NAMES, phys.tuning.values), Rec.map(Num.round2)),
+  pipe(renamedOut(PHYS_NAMES, phys.tuning.values), Rec.map(Curves.round2)),
 ];
 
 const physOut = (list: readonly Phys[]): Table => pipe(list, Arr.map(physEntry), Rec.fromEntries);
@@ -174,16 +181,17 @@ const saveUser = (
     ...parts.user.values,
   });
 
-const shapesOut = (shapes: Shapes): Table =>
+const shapesOut = (shapes: Shapes): Readonly<Record<Vowel, Numbers>> =>
   pipe(
     shapes,
     Rec.map((shape) => renamedOut(SHAPE_NAMES, shape.values)),
   );
 
 const roundedShape = (shape: Knobs<ShapeKnob>): Numbers =>
-  pipe(renamedOut(SHAPE_NAMES, shape.values), Rec.map(Num.round2));
+  pipe(renamedOut(SHAPE_NAMES, shape.values), Rec.map(Curves.round2));
 
-const shapesRounded = (shapes: Shapes): Table => pipe(shapes, Rec.map(roundedShape));
+const shapesRounded = (shapes: Shapes): Readonly<Record<Vowel, Numbers>> =>
+  pipe(shapes, Rec.map(roundedShape));
 
 const saveShapes = (keys: ModelKeys, shapes: Shapes): Option.Option<string> =>
   write(keys.shapes, shapesOut(shapes));

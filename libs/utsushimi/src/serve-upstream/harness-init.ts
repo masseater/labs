@@ -1,4 +1,4 @@
-import { Option, Predicate, String as Str, pipe } from "effect";
+import { Option, Predicate, String as Str } from "effect";
 
 import { HARNESS_SEED, seededDraw } from "#/compare-upstream/index.ts";
 
@@ -6,7 +6,7 @@ import { HARNESS_SEED, seededDraw } from "#/compare-upstream/index.ts";
 const NAME = "getContext";
 Math.random = seededDraw(HARNESS_SEED);
 
-const options = (given: unknown): object => {
+const options = (given: unknown): { readonly preserveDrawingBuffer: boolean } => {
   if (Predicate.isObject(given)) {
     return { ...given, preserveDrawingBuffer: true };
   }
@@ -20,7 +20,12 @@ const keepBuffer = (kind: string, given: unknown): unknown => {
   return given;
 };
 
-const patch = (descriptor: PropertyDescriptor): void => {
+/** @hime5 utsushimi.harness-init.descriptor */
+const DESCRIPTOR = Option.fromNullishOr(
+  Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, NAME),
+);
+
+for (const descriptor of Option.toArray(DESCRIPTOR)) {
   const original: unknown = descriptor.value;
   if (Predicate.isFunction(original)) {
     Object.defineProperty(HTMLCanvasElement.prototype, NAME, {
@@ -31,10 +36,4 @@ const patch = (descriptor: PropertyDescriptor): void => {
       },
     });
   }
-};
-
-pipe(
-  Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, NAME),
-  Option.fromNullishOr,
-  Option.map(patch),
-);
+}

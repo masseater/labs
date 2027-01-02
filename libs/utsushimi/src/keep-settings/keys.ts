@@ -1,19 +1,19 @@
 import { Option, String as Str, pipe } from "effect";
 
-import { ZERO } from "#/consts.ts";
+import { NO_AMOUNT } from "#/consts.ts";
 
 /** @hime5 utsushimi.keys.hash */
 const HASH = { factor: 31, radix: 36, span: 4_294_967_296 };
 
 const hashOf = (text: string): string => {
-  let hash = ZERO;
+  let hash = NO_AMOUNT;
   for (const char of text) {
     hash =
       (hash * HASH.factor +
         pipe(
           char,
-          Str.codePointAt(ZERO),
-          Option.getOrElse(() => ZERO),
+          Str.codePointAt(NO_AMOUNT),
+          Option.getOrElse(() => NO_AMOUNT),
         )) %
       HASH.span;
   }

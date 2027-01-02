@@ -116,16 +116,16 @@ const openPage = Effect.fn(function* openPage(url: string) {
 /** @hime5 utsushimi.panel.test.step */
 type Step = (doc: Document) => void;
 
-/** @hime5 utsushimi.panel.test.pair */
-type Pair = readonly [string, string];
+/** @hime5 utsushimi.panel.test.keyed-text */
+type KeyedText = readonly [string, string];
 
 /** @hime5 utsushimi.panel.test.panel-shot */
 interface PanelShot {
   readonly nodes: readonly string[];
   readonly message: string;
   readonly body: readonly string[];
-  readonly storage: readonly Pair[];
-  readonly obs: readonly Pair[];
+  readonly storage: readonly KeyedText[];
+  readonly obs: readonly KeyedText[];
 }
 
 const listed = (view: Window): Effect.Effect<boolean> =>
@@ -240,24 +240,24 @@ const bodyOf = (view: Window): readonly string[] =>
     Arr.sortBy(Order.String),
   );
 
-/** @hime5 utsushimi.panel.test.first */
-const FIRST = 0;
+/** @hime5 utsushimi.panel.test.front */
+const FRONT = 0;
 
-const byKey = Order.mapInput(Order.String, (pair: Pair) => pair[FIRST]);
+const byKey = Order.mapInput(Order.String, ([key]: KeyedText) => key);
 
-const storageOf = (view: Window): readonly Pair[] =>
+const storageOf = (view: Window): readonly KeyedText[] =>
   pipe(
     Arr.makeBy(view.localStorage.length, (index) => view.localStorage.key(index)),
     Arr.flatMap(Arr.fromNullishOr),
-    Arr.map((key): Pair => [key, view.localStorage.getItem(key) ?? ""]),
+    Arr.map((key): KeyedText => [key, view.localStorage.getItem(key) ?? ""]),
     Arr.sortBy(byKey),
   );
 
-const obsOf = (view: Window): readonly Pair[] =>
+const obsOf = (view: Window): readonly KeyedText[] =>
   pipe(
     Option.fromNullishOr(view.document.querySelector<HTMLInputElement>("#obsbox")),
-    Option.map((box): readonly Pair[] => [...new URL(box.value).searchParams.entries()]),
-    Option.getOrElse((): readonly Pair[] => []),
+    Option.map((box): readonly KeyedText[] => [...new URL(box.value).searchParams.entries()]),
+    Option.getOrElse((): readonly KeyedText[] => []),
   );
 
 const shoot = (
@@ -320,8 +320,8 @@ const PORT = "/src/compare-upstream/port.test.html";
 /** @hime5 utsushimi.panel.test.server-window */
 const SERVER_WINDOW = "起動した黒い窓（サーバー）は、開いたままにします。";
 
-/** @hime5 utsushimi.panel.test.third */
-const THIRD = 2;
+/** @hime5 utsushimi.panel.test.past-front */
+const PAST_FRONT = 2;
 
 /** @hime5 utsushimi.panel.test.limit */
 const LIMIT = 30;
@@ -351,19 +351,19 @@ const SCENARIOS: readonly Scenario[] = [
     id: "touched",
     query: `sim=2&${ALL_OPEN}`,
     steps: [
-      Steps.click('#presets button[data-i="2"]', FIRST),
+      Steps.click('#presets button[data-i="2"]', FRONT),
       Steps.slide("#p_limits input[type=range]", LIMIT),
-      Steps.click("#dirs button", THIRD),
-      Steps.click("#vowelrow button", FIRST),
+      Steps.click("#dirs button", PAST_FRONT),
+      Steps.click("#vowelrow button", FRONT),
       Steps.slide("#vowels input[type=range]", OPEN),
       Steps.slide("#physuserbox input[type=range]", TASTE),
       Steps.slide("#tune input[type=range]", TUNE),
-      Steps.click("#exprs .favs button", THIRD),
-      Steps.click("#exprtoggle", FIRST),
-      Steps.click('#bgs button[data-bg="green"]', FIRST),
-      Steps.click("#hair", FIRST),
-      Steps.click('.sec[data-sec="eye"] > .sechead', FIRST),
-      Steps.click("#obsurl", FIRST),
+      Steps.click("#exprs .favs button", PAST_FRONT),
+      Steps.click("#exprtoggle", FRONT),
+      Steps.click('#bgs button[data-bg="green"]', FRONT),
+      Steps.click("#hair", FRONT),
+      Steps.click('.sec[data-sec="eye"] > .sechead', FRONT),
+      Steps.click("#obsurl", FRONT),
     ],
     touched: true,
   },

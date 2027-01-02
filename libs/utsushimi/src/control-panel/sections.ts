@@ -1,9 +1,9 @@
-import { Option, Record as Rec, pipe } from "effect";
+import { Effect, Option, Record as Rec, pipe } from "effect";
 
 import { Screen } from "#/keep-settings/index.ts";
 import type { Sections } from "#/keep-settings/index.ts";
 
-import { Dom } from "./dom.ts";
+import { Dom } from "./dom/index.ts";
 
 /** @hime5 utsushimi.sections.open */
 const OPEN = "open";
@@ -17,13 +17,11 @@ const outerOf = (section: HTMLElement): Option.Option<HTMLElement> =>
     Option.flatMapNullishOr((parent) => parent.closest<HTMLElement>(SECTION)),
   );
 
-const openOuter = (section: HTMLElement): void => {
-  let outer = outerOf(section);
-  while (Option.isSome(outer)) {
-    outer.value.classList.add(OPEN);
-    outer = outerOf(outer.value);
-  }
-};
+const outersOf = (section: HTMLElement): readonly HTMLElement[] =>
+  Option.match(outerOf(section), {
+    onNone: () => [],
+    onSome: (outer) => [outer, ...outersOf(outer)],
+  });
 
 export class SectionState {
   readonly #byUrl: readonly string[];
@@ -38,11 +36,7 @@ export class SectionState {
 
   public readonly wire = (section: HTMLElement): void => {
     const name = section.dataset["sec"] ?? "";
-    const byUrl = this.#byUrl.includes(name);
-    section.classList.toggle(OPEN, Option.exists(Rec.get(this.#open, name), (on) => on) || byUrl);
-    if (byUrl) {
-      openOuter(section);
-    }
+    this.#restore(section, name);
     Dom.find(section, ".sechead", HTMLElement).addEventListener("click", () => {
       section.classList.toggle(OPEN, !section.classList.contains(OPEN));
       this.#open = { ...this.#open, [name]: section.classList.contains(OPEN) };
@@ -50,14 +44,34 @@ export class SectionState {
     });
   };
 
-  public readonly add = (name: string, title: string): HTMLElement => {
-    const body = Dom.el("div", { className: "secbody" });
-    const section = Dom.el("div", { className: "sec", data: { sec: name } }, [
-      Dom.el("button", { className: "sechead", text: title }),
-      body,
-    ]);
+  readonly #restore = (section: HTMLElement, name: string): void => {
+    const byUrl = this.#byUrl.includes(name);
+    section.classList.toggle(OPEN, Option.exists(Rec.get(this.#open, name), (on) => on) || byUrl);
+    if (byUrl) {
+      for (const outer of outersOf(section)) {
+        outer.classList.add(OPEN);
+      }
+    }
+  };
+
+  public readonly attach = (section: HTMLElement): void => {
     Dom.find(this.#root, "#sections", HTMLElement).append(section);
     this.wire(section);
-    return body;
   };
 }
+
+const add = Effect.fn(function* add(
+  sections: SectionState,
+  { name, title }: { readonly name: string; readonly title: string },
+): Effect.fn.Return<HTMLElement> {
+  const body = yield* Dom.el("div", { className: "secbody" });
+  const section = yield* Dom.el("div", { className: "sec", data: { sec: name } }, [
+    yield* Dom.el("button", { className: "sechead", text: title }),
+    body,
+  ]);
+  sections.attach(section);
+  return body;
+});
+
+/** @hime5 utsushimi.sections.section-parts */
+export const SectionParts = { add };

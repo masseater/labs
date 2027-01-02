@@ -22,8 +22,8 @@ export interface TrackerFiles {
 /** @hime5 utsushimi.face-tracker.video */
 const VIDEO = { width: 640, height: 480 };
 
-/** @hime5 utsushimi.face-tracker.first */
-const FIRST = 0;
+/** @hime5 utsushimi.face-tracker.only-face */
+const ONLY_FACE = 0;
 
 /** @hime5 utsushimi.face-tracker.never */
 const NEVER = -1;
@@ -44,15 +44,14 @@ const openStream = Effect.acquireRelease(
     }),
 );
 
-const playVideo = (
+const playVideo = Effect.fn(function* playVideo(
   stream: MediaStream,
   video: HTMLVideoElement,
-): Effect.Effect<HTMLVideoElement, CameraError> =>
-  Effect.gen(function* play() {
-    video.srcObject = stream;
-    yield* Effect.tryPromise({ try: () => video.play(), catch: failure });
-    return video;
-  });
+): Effect.fn.Return<HTMLVideoElement, CameraError> {
+  video.srcObject = stream;
+  yield* Effect.tryPromise({ try: () => video.play(), catch: failure });
+  return video;
+});
 
 const openLandmarker = (
   files: TrackerFiles,
@@ -84,8 +83,8 @@ const openLandmarker = (
 const readingOf = (result: FaceLandmarkerResult): Option.Option<FaceReading> =>
   pipe(
     Option.all({
-      shapes: Arr.get(result.faceBlendshapes, FIRST),
-      matrix: Arr.get(result.facialTransformationMatrixes, FIRST),
+      shapes: Arr.get(result.faceBlendshapes, ONLY_FACE),
+      matrix: Arr.get(result.facialTransformationMatrixes, ONLY_FACE),
     }),
     Option.map(({ shapes, matrix }) => {
       const scores = pipe(

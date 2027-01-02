@@ -1,8 +1,8 @@
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { Branch } from "#/branch.ts";
-import { ONE, TAU, TWO, ZERO } from "#/consts.ts";
-import { Num } from "#/num.ts";
+import { CRITICAL_DAMPING, FULL, NO_AMOUNT, START, STEP, TAU } from "#/consts.ts";
+import { Curves } from "#/num.ts";
 import type { ExpressionSpec } from "#/rig/index.ts";
 
 import { EX_KEYS, NEUTRAL } from "./expressions.ts";
@@ -54,19 +54,19 @@ export type ExValues = Record<ExKey, number> & {
 const zeroes = (): Record<ExKey, number> =>
   pipe(
     EX_KEYS,
-    Arr.map((key) => [key, ZERO] as const),
+    Arr.map((key) => [key, NO_AMOUNT] as const),
     Rec.fromEntries,
   );
 
 const restValues = (): ExValues => ({
-  eyeMul: ONE,
-  mouthWidth: ONE,
-  eyeMulR: ONE,
-  eyeMulL: ONE,
+  eyeMul: FULL,
+  mouthWidth: FULL,
+  eyeMulR: FULL,
+  eyeMulL: FULL,
   ...zeroes(),
 });
 
-const amountOf = (spec: ExpressionSpec, key: ExKey): number => spec[key] ?? ZERO;
+const amountOf = (spec: ExpressionSpec, key: ExKey): number => spec[key] ?? NO_AMOUNT;
 
 const irisSet = (spec: ExpressionSpec): string =>
   pipe(
@@ -76,13 +76,13 @@ const irisSet = (spec: ExpressionSpec): string =>
   );
 
 const dampingOf = (dynamics: Dynamics, live: number): number => {
-  if (live <= ONE) {
-    return Num.lerp(ONE, dynamics.damping, live);
+  if (live <= FULL) {
+    return Curves.lerp(FULL, dynamics.damping, live);
   }
-  return Num.lerp(dynamics.damping, dynamics.damping * EXPRESSION.overLive, live - ONE);
+  return Curves.lerp(dynamics.damping, dynamics.damping * EXPRESSION.overLive, live - FULL);
 };
 
-const followOf = (dt: number, rate: number): number => ONE - Math.exp(-dt * rate);
+const followOf = (dt: number, rate: number): number => FULL - Math.exp(-dt * rate);
 
 /** @hime5 utsushimi.expression.diff-weighing */
 export interface DiffWeighing {
@@ -94,7 +94,7 @@ export interface DiffWeighing {
 /** @hime5 utsushimi.expression.scale */
 type Scale = "eyeMul" | "eyeMulR" | "eyeMulL" | "mouthWidth";
 
-const scaleOf = (spec: ExpressionSpec, key: Scale): number => spec[key] ?? ONE;
+const scaleOf = (spec: ExpressionSpec, key: Scale): number => spec[key] ?? FULL;
 
 export class Expression {
   readonly #table: ExpressionTable;
@@ -155,7 +155,7 @@ export class Expression {
     this.#values.eyeMulR = scaleOf(spec, "eyeMulR");
     this.#values.eyeMulL = scaleOf(spec, "eyeMulL");
     for (const diff of spec.diffs ?? []) {
-      this.#diffs.set(diff, ONE);
+      this.#diffs.set(diff, FULL);
     }
   };
 
@@ -165,7 +165,7 @@ export class Expression {
   ): void => {
     const spec = this.current;
     const follow = followOf(dt, EXPRESSION.follow);
-    if (at.live <= ZERO) {
+    if (at.live <= NO_AMOUNT) {
       for (const key of EX_KEYS) {
         this.#values[key] += (amountOf(spec, key) - this.#values[key]) * follow;
       }
@@ -184,7 +184,7 @@ export class Expression {
     const on = new Set(shown.diffs);
     const rate = followOf(at.dt, Branch.pick(at.hide, EXPRESSION.hideFollow, EXPRESSION.follow));
     for (const key of keys) {
-      const weight = this.#diffs.get(key) ?? ZERO;
+      const weight = this.#diffs.get(key) ?? NO_AMOUNT;
       this.#diffs.set(key, weight + (Number(on.has(key)) - weight) * rate);
     }
   };
@@ -204,9 +204,9 @@ export class Expression {
     dt: number,
     at: { readonly spec: ExpressionSpec; readonly live: number; readonly elapsed: number },
   ): void => {
-    const steps = Math.max(ONE, Math.ceil(dt / EXPRESSION.substep));
+    const steps = Math.max(FULL, Math.ceil(dt / EXPRESSION.substep));
     const step = dt / steps;
-    const early = Math.min(at.live, ONE);
+    const early = Math.min(at.live, FULL);
     for (const key of EX_KEYS) {
       const dynamics = DYNAMICS[key] ?? FALLBACK;
       const goal = amountOf(at.spec, key);
@@ -232,9 +232,11 @@ export class Expression {
     const omega = TAU * at.dynamics.rate;
     const damping = dampingOf(at.dynamics, at.live);
     let speed = this.#speeds[key];
-    for (let index = ZERO; index < at.steps; index += ONE) {
+    for (let index = START; index < at.steps; index += STEP) {
       speed +=
-        (omega * omega * (at.aim - this.#values[key]) - TWO * damping * omega * speed) * at.step;
+        (omega * omega * (at.aim - this.#values[key]) -
+          CRITICAL_DAMPING * damping * omega * speed) *
+        at.step;
       this.#values[key] += speed * at.step;
     }
     this.#speeds[key] = speed;

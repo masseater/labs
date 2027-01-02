@@ -4,7 +4,7 @@ import type { Cause, Scope } from "effect";
 import { server } from "vite-plus/test/browser";
 
 import { MODEL_NAMES } from "#/config/index.ts";
-import { EXPRESSION } from "#/expressions.ts";
+import { EXPRESSION } from "#/drive-avatar/index.ts";
 import { VOWELS } from "#/vowels.ts";
 
 import noise from "./noise.json";
@@ -265,11 +265,11 @@ interface Tally {
   readonly maxDelta: number;
 }
 
-/** @hime5 utsushimi.noise.test.none */
-const NONE = 0;
+/** @hime5 utsushimi.noise.test.no-amount */
+const NO_AMOUNT = 0;
 
-/** @hime5 utsushimi.noise.test.empty */
-const EMPTY: Tally = { covered: NONE, mismatched: NONE, maxDelta: NONE };
+/** @hime5 utsushimi.noise.test.no-pixels */
+const NO_PIXELS: Tally = { covered: NO_AMOUNT, mismatched: NO_AMOUNT, maxDelta: NO_AMOUNT };
 
 /** @hime5 utsushimi.noise.test.channels */
 const CHANNELS = 4;
@@ -278,16 +278,16 @@ const CHANNELS = 4;
 const ALPHA = 3;
 
 const painted = (data: Uint8ClampedArray, offset: number): boolean =>
-  (data[offset + ALPHA] ?? NONE) > NONE;
+  (data[offset + ALPHA] ?? NO_AMOUNT) > NO_AMOUNT;
 
 /** @hime5 utsushimi.noise.test.step */
 const STEP = 1;
 
 const deltaAt = ({ left, right }: FramePair, offset: number): number => {
-  let delta = NONE;
-  for (let channel = NONE; channel < CHANNELS; channel += STEP) {
+  let delta = NO_AMOUNT;
+  for (let channel = NO_AMOUNT; channel < CHANNELS; channel += STEP) {
     const gap = Math.abs(
-      (left.data[offset + channel] ?? NONE) - (right.data[offset + channel] ?? NONE),
+      (left.data[offset + channel] ?? NO_AMOUNT) - (right.data[offset + channel] ?? NO_AMOUNT),
     );
     delta = Math.max(delta, gap);
   }
@@ -310,16 +310,16 @@ const tallyAt = (pair: FramePair, tally: Tally, offset: number): Tally => {
 };
 
 const ratioOf = (mismatched: number, covered: number): number => {
-  if (covered === NONE) {
-    return NONE;
+  if (covered === NO_AMOUNT) {
+    return NO_AMOUNT;
   }
   return mismatched / covered;
 };
 
 const compareFrames = (pair: FramePair): Difference => {
   const total = Math.min(pair.left.data.length, pair.right.data.length);
-  let tally = EMPTY;
-  for (let offset = NONE; offset < total; offset += CHANNELS) {
+  let tally = NO_PIXELS;
+  for (let offset = NO_AMOUNT; offset < total; offset += CHANNELS) {
     tally = tallyAt(pair, tally, offset);
   }
   return { ...tally, ratio: ratioOf(tally.mismatched, tally.covered) };

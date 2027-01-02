@@ -1,14 +1,14 @@
 import { Option } from "effect";
 
-import { ONE, ZERO } from "#/consts.ts";
-import { Num } from "#/num.ts";
+import { FULL, NO_AMOUNT } from "#/consts.ts";
+import { Curves } from "#/num.ts";
 import { makeHead, SurfaceSet } from "#/rig/index.ts";
 import type { AvatarSpec, Hair, Head, Rig, Tune } from "#/rig/index.ts";
 
 import { Posture } from "./posture.ts";
 
 export class Ticker {
-  #frame = ZERO;
+  #frame = NO_AMOUNT;
   #idle = true;
 
   public get frame(): number {
@@ -52,7 +52,7 @@ const buildRig = (setup: RigSetup): BuiltRig => {
     surfaces: SurfaceSet.make(head, spec),
     hair,
     clock,
-    wrap: Num.clamp(spec.hairWrap ?? ZERO, ZERO, ONE),
+    wrap: Curves.clamp(spec.hairWrap ?? NO_AMOUNT, NO_AMOUNT, FULL),
     hasClumps: Option.isSome(Option.fromNullishOr(spec.hairClumps)),
   };
   return { posture, head, hair, clock, rig };

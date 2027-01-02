@@ -1,6 +1,6 @@
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import { EYE_L, EYE_R, NONE } from "#/gl/index.ts";
+import { EYE_L, EYE_R, UNMASKED } from "#/gl/index.ts";
 import type { Selector, Tint } from "#/gl/index.ts";
 import { Classify, DiffParts, EYE_SIDES, sideOfName } from "#/rig/index.ts";
 import type { Builder, EyeSide, Layer, Part } from "#/rig/index.ts";
@@ -136,7 +136,7 @@ class Composer {
       IRIS_AFTER,
       Rec.get(placed.layer.name),
       Option.map((selector) => {
-        this.#pushDiffs((diff) => diff.part.second !== NONE && diff.part.second === selector);
+        this.#pushDiffs((diff) => diff.part.second !== UNMASKED && diff.part.second === selector);
         return selector;
       }),
     );
@@ -179,7 +179,7 @@ class Composer {
       return;
     }
     this.#diffDone = true;
-    this.#pushDiffs((diff) => diff.part.second === NONE);
+    this.#pushDiffs((diff) => diff.part.second === UNMASKED);
   };
 
   readonly #pushDiffs = (test: (diff: Placed) => boolean): void => {

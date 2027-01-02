@@ -1,7 +1,7 @@
 import { Option } from "effect";
 
-import { ONE, TAU, TWO, ZERO } from "#/consts.ts";
-import { Num } from "#/num.ts";
+import { CRITICAL_DAMPING, FULL, NO_AMOUNT, START, STEP, TAU } from "#/consts.ts";
+import { Curves } from "#/num.ts";
 
 /** @hime5 utsushimi.gaze.spring-shape */
 export interface SpringShape {
@@ -20,7 +20,7 @@ export const GAZE_SPRINGS = {
 const STEPS_PER_SECOND = 120;
 
 /** @hime5 utsushimi.gaze.substep */
-const SUBSTEP = ONE / STEPS_PER_SECOND;
+const SUBSTEP = FULL / STEPS_PER_SECOND;
 
 /** @hime5 utsushimi.gaze.gaze */
 const GAZE = { limit: 1.2, softest: 0.5 };
@@ -43,15 +43,15 @@ interface Pull {
 }
 
 const dampingOf = (shape: SpringShape, bounce: number): number => {
-  if (bounce <= ONE) {
-    return Num.lerp(ONE, shape.damping, bounce);
+  if (bounce <= FULL) {
+    return Curves.lerp(FULL, shape.damping, bounce);
   }
-  return Num.lerp(shape.damping, GAZE.softest, bounce - ONE);
+  return Curves.lerp(shape.damping, GAZE.softest, bounce - FULL);
 };
 
 export class GazeSpring {
   readonly #shape: SpringShape;
-  #speed = ZERO;
+  #speed = NO_AMOUNT;
   #last = Option.none<number>();
 
   public constructor(shape: SpringShape) {
@@ -61,27 +61,27 @@ export class GazeSpring {
   public readonly step = (at: GazeStep): number => {
     const { target, dt, bounce } = at;
     const last = Option.getOrElse(this.#last, () => target);
-    const steps = Math.max(ONE, Math.ceil(dt / SUBSTEP));
+    const steps = Math.max(FULL, Math.ceil(dt / SUBSTEP));
     const pull: Pull = {
       target,
       omega: TAU * this.#shape.rate,
       damping: dampingOf(this.#shape, bounce),
-      lead: this.#shape.lead * Math.min(bounce, ONE) * ((target - last) / dt),
+      lead: this.#shape.lead * Math.min(bounce, FULL) * ((target - last) / dt),
       step: dt / steps,
     };
     let { current } = at;
-    for (let index = ZERO; index < steps; index += ONE) {
+    for (let index = START; index < steps; index += STEP) {
       current = this.#pull(current, pull);
     }
     this.#last = Option.some(target);
-    return Num.clamp(current, -GAZE.limit, GAZE.limit);
+    return Curves.clamp(current, -GAZE.limit, GAZE.limit);
   };
 
   readonly #pull = (current: number, pull: Pull): number => {
     const { omega, damping, step } = pull;
     this.#speed +=
       (omega * omega * (pull.target - current) +
-        TWO * damping * omega * (pull.lead - this.#speed)) *
+        CRITICAL_DAMPING * damping * omega * (pull.lead - this.#speed)) *
       step;
     return current + this.#speed * step;
   };

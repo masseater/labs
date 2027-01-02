@@ -4,8 +4,8 @@ import type { Accessories } from "./accessory.ts";
 import type { Frame } from "./frame.ts";
 import { PART_DEFAULTS } from "./part.ts";
 import type { Part } from "./part.ts";
-import type { Phys } from "./phys.ts";
 import type { Pins } from "./pins.ts";
+import type { Phys } from "./swinging/index.ts";
 
 /** @hime5 utsushimi.fixture-part.pin-cell */
 const PIN_CELL = 40;

@@ -1,7 +1,7 @@
 import { Option } from "effect";
 
 import type { Placed } from "#/avatar/layout.ts";
-import { TWO, ZERO } from "#/consts.ts";
+import { AXES, NO_AMOUNT, START } from "#/consts.ts";
 import type { GridMesh, Mesh, Renderer } from "#/gl/index.ts";
 import type { Drawn, Layer, Picture, Strip } from "#/rig/index.ts";
 import { Vec } from "#/vec.ts";
@@ -35,9 +35,9 @@ export class Canvas {
       Option.map(Option.fromNullishOr(this.#grids.get(placed)), (grid) => {
         const { rest } = grid;
         const { positions } = grid.mesh;
-        for (let vertex = ZERO; vertex < grid.vertices; vertex += BLANK_SIZE) {
-          const at = vertex * TWO;
-          placed.part.deform(point.set(rest[at] ?? ZERO, rest[at + BLANK_SIZE] ?? ZERO));
+        for (let vertex = START; vertex < grid.vertices; vertex += BLANK_SIZE) {
+          const at = vertex * AXES;
+          placed.part.deform(point.set(rest[at] ?? NO_AMOUNT, rest[at + BLANK_SIZE] ?? NO_AMOUNT));
           positions[at] = point.x;
           positions[at + BLANK_SIZE] = point.y;
         }

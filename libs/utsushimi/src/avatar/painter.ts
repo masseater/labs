@@ -2,8 +2,8 @@ import { Option } from "effect";
 
 import type { EyePaint, Layout, Masks, PartPaint } from "#/avatar/layout.ts";
 import { Branch } from "#/branch.ts";
-import { ONE, ZERO } from "#/consts.ts";
-import { EYE_L, EYE_R, FACE, NONE } from "#/gl/index.ts";
+import { FULL, NO_AMOUNT } from "#/consts.ts";
+import { EYE_L, EYE_R, FACE, UNMASKED } from "#/gl/index.ts";
 import type { Selector, View } from "#/gl/index.ts";
 import { EYE_SIDE } from "#/rig/index.ts";
 import type { AvatarSpec, Eye, EyeSide, KeyMouth, Tune } from "#/rig/index.ts";
@@ -40,8 +40,8 @@ const eyeSelector = (side: EyeSide): Selector => {
 };
 
 const freeOf = (tune: Tune): Selector => {
-  if (tune.lash > ZERO) {
-    return NONE;
+  if (tune.lash > NO_AMOUNT) {
+    return UNMASKED;
   }
   return FACE;
 };
@@ -91,7 +91,7 @@ export class Painter {
     renderer.resize();
     renderer.beginMask(view);
     renderer.maskChannel(FACE, () => {
-      this.#canvas.drawPart(face, ONE);
+      this.#canvas.drawPart(face, FULL);
     });
     renderer.maskChannel(EYE_R, () => {
       this.#canvas.drawPart(right, right.part.alpha());
@@ -109,7 +109,7 @@ export class Painter {
       () => {
         this.#canvas.drawStrips(this.#scene.keyMouth.draw());
       },
-      { first: FACE, second: NONE, alpha: ONE },
+      { first: FACE, second: UNMASKED, alpha: FULL },
     );
   };
 
@@ -124,7 +124,7 @@ export class Painter {
         if (showHair) {
           this.#canvas.renderer.layer(this.#lash(eye, FLAT), {
             first: free,
-            second: NONE,
+            second: UNMASKED,
             alpha: over,
           });
         }
@@ -136,13 +136,13 @@ export class Painter {
     const { renderer } = this.#canvas;
     const { spec } = this.#scene;
     renderer.blend(false);
-    renderer.select(Branch.pick(spec.eyeLineClip === true, FACE, free), NONE);
+    renderer.select(Branch.pick(spec.eyeLineClip === true, FACE, free), UNMASKED);
     this.#canvas.drawStrips(eye.keyEye.under(eye.map));
     Option.map(Option.fromNullishOr(spec.lidShadow), ([dy, alpha]) => {
       renderer.layer(this.#lash(eye, dy), { first: eyeSelector(eye.side), second: FACE, alpha });
       return alpha;
     });
-    renderer.layer(this.#lash(eye, FLAT), { first: free, second: NONE, alpha: ONE });
+    renderer.layer(this.#lash(eye, FLAT), { first: free, second: UNMASKED, alpha: FULL });
   };
 
   readonly #lash = (eye: Eye, dy: number) => (): void => {
@@ -154,8 +154,8 @@ export class Painter {
       const { part } = paint.placed;
       const { renderer } = this.#canvas;
       renderer.blend(paint.placed.layer.blend === MULTIPLY);
-      const lashFree = part.lashFree && this.#scene.tune.lash > ZERO;
-      renderer.select(Branch.pick(lashFree, NONE, part.first), part.second);
+      const lashFree = part.lashFree && this.#scene.tune.lash > NO_AMOUNT;
+      renderer.select(Branch.pick(lashFree, UNMASKED, part.first), part.second);
       Option.match(paint.tint, {
         onNone: () => {
           this.#canvas.drawPart(paint.placed, alpha);

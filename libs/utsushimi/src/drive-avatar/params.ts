@@ -1,14 +1,14 @@
 import { Option, Record as Rec } from "effect";
 
-import { ONE } from "#/consts.ts";
-import { Num } from "#/num.ts";
+import { FULL } from "#/consts.ts";
+import { Curves } from "#/num.ts";
 import { PARAM_TABLE } from "#/rig/index.ts";
 import type { ParamKey, Params } from "#/rig/index.ts";
 
 import { GAZE_SPRINGS, GazeSpring } from "./gaze.ts";
 
 const clampTo = (key: ParamKey, value: number): number =>
-  Num.clamp(value, PARAM_TABLE[key].min, PARAM_TABLE[key].max);
+  Curves.clamp(value, PARAM_TABLE[key].min, PARAM_TABLE[key].max);
 
 type GazeKey = keyof typeof GAZE_SPRINGS;
 
@@ -76,6 +76,6 @@ export class ParamState {
     if (isGaze(key)) {
       return this.#springs[key].step({ target, current, dt: at.dt, bounce: at.bounce });
     }
-    return current + (target - current) * (ONE - Math.exp(-at.dt * PARAM_TABLE[key].rate));
+    return current + (target - current) * (FULL - Math.exp(-at.dt * PARAM_TABLE[key].rate));
   };
 }

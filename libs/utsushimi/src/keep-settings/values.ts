@@ -10,8 +10,14 @@ const JSON_TEXT = Schema.fromJsonString(Schema.Unknown);
 /** @hime5 utsushimi.values.pretty-text */
 const PRETTY_TEXT = Schema.fromJsonString(Schema.Unknown, { space: 1 });
 
-const tableOf = (value: unknown): Table =>
-  Option.getOrElse(Schema.decodeUnknownOption(TableSchema)(value), (): Table => ({}));
+const isTable = Schema.is(TableSchema);
+
+const tableOf = (value: unknown): Table => {
+  if (isTable(value)) {
+    return value;
+  }
+  return {};
+};
 
 const numbersOf = (value: unknown): Readonly<Record<string, number>> =>
   pipe(tableOf(value), Rec.filter(Predicate.isNumber));
@@ -25,5 +31,5 @@ const jsonOf = (value: unknown): string =>
 const prettyOf = (value: unknown): string =>
   Option.getOrElse(Schema.encodeUnknownOption(PRETTY_TEXT)(value), () => "");
 
-/** @hime5 utsushimi.values.values */
-export const Values = { tableOf, numbersOf, finiteOf, jsonOf, prettyOf };
+/** @hime5 utsushimi.values.stored-table */
+export const StoredTable = { tableOf, numbersOf, finiteOf, jsonOf, prettyOf };

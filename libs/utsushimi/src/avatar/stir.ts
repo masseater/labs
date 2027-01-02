@@ -1,4 +1,4 @@
-import { ONE } from "#/consts.ts";
+import { FULL } from "#/consts.ts";
 import { EYE_SIDES, stepsOf } from "#/rig/index.ts";
 import type { Eye, EyeSide, Hair, Head, Motion, Physics, Tune, UserTaste } from "#/rig/index.ts";
 
@@ -65,7 +65,7 @@ export class Stir {
     const jig = {
       ...stepsOf(input.dt),
       amount: (input.tune.sway * input.user.sway) / STIR.swayNorm,
-      follow: ONE - Math.exp(-input.dt * STIR.follow),
+      follow: FULL - Math.exp(-input.dt * STIR.follow),
       seconds: input.time / STIR.millis,
       idle: input.idle,
       kick: motion.headKick,

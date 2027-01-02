@@ -1,9 +1,9 @@
 import { Option, Record as Rec, pipe } from "effect";
 
 import { Branch } from "#/branch.ts";
-import { DEGREE, ONE, TWO, ZERO } from "#/consts.ts";
-import { Num } from "#/num.ts";
-import { Values } from "#/vec.ts";
+import { DEGREE, FULL, HALVES, NO_AMOUNT } from "#/consts.ts";
+import { Curves } from "#/num.ts";
+import { Cells } from "#/vec.ts";
 
 /** @hime5 utsushimi.camera.face-reading */
 export interface FaceReading {
@@ -62,25 +62,25 @@ const shapeOf =
   (name: string): number =>
     pipe(
       Rec.get(shapes, name),
-      Option.getOrElse(() => ZERO),
+      Option.getOrElse(() => NO_AMOUNT),
     );
 
 const eyeOpen = (blink: number): number =>
-  ONE - Num.clamp((blink - CAMERA.eyeFrom) / CAMERA.eyeSpan, ZERO, ONE);
+  FULL - Curves.clamp((blink - CAMERA.eyeFrom) / CAMERA.eyeSpan, NO_AMOUNT, FULL);
 
 const headOf = (
   matrix: readonly number[],
   sign: number,
 ): { readonly yaw: number; readonly pitch: number; readonly roll: number } => {
-  const cell = (index: number): number => Values.at(matrix, index);
-  const yaw = Num.clamp(
+  const cell = (index: number): number => Cells.at(matrix, index);
+  const yaw = Curves.clamp(
     (Math.atan2(cell(CELL.yawSin), cell(CELL.yawCos)) / DEGREE) * -sign,
     -CAMERA.yaw,
     CAMERA.yaw,
   );
-  const tip = Num.clamp(-cell(CELL.pitch), -ONE, ONE);
-  const pitch = Num.clamp((Math.asin(tip) / DEGREE) * -ONE, -CAMERA.pitch, CAMERA.pitch);
-  const roll = Num.clamp(
+  const tip = Curves.clamp(-cell(CELL.pitch), -FULL, FULL);
+  const pitch = Curves.clamp((Math.asin(tip) / DEGREE) * -FULL, -CAMERA.pitch, CAMERA.pitch);
+  const roll = Curves.clamp(
     (Math.atan2(cell(CELL.rollSin), cell(CELL.rollCos)) / DEGREE) * -sign,
     -CAMERA.roll,
     CAMERA.roll,
@@ -99,26 +99,26 @@ const eyesOf = (
 } => {
   const near = Branch.pick(mirror, "Left", "Right");
   const far = Branch.pick(mirror, "Right", "Left");
-  const sign = Branch.pick(mirror, ONE, -ONE);
+  const sign = Branch.pick(mirror, FULL, -FULL);
   return {
     eyeR: eyeOpen(shape(`eyeBlink${near}`)),
     eyeL: eyeOpen(shape(`eyeBlink${far}`)),
-    gazeX: Num.clamp(
+    gazeX: Curves.clamp(
       (shape("eyeLookInLeft") -
         shape("eyeLookOutLeft") +
         (shape("eyeLookOutRight") - shape("eyeLookInRight"))) *
         CAMERA.gazeX *
         sign,
-      -ONE,
-      ONE,
+      -FULL,
+      FULL,
     ),
-    gazeY: Num.clamp(
+    gazeY: Curves.clamp(
       (shape("eyeLookDownLeft") +
         shape("eyeLookDownRight") -
         (shape("eyeLookUpLeft") + shape("eyeLookUpRight"))) *
         CAMERA.gazeY,
-      -ONE,
-      ONE,
+      -FULL,
+      FULL,
     ),
   };
 };
@@ -128,11 +128,11 @@ const browsOf = (
 ): { readonly browY: number; readonly browAngle: number } => {
   const down = shape("browDownLeft") + shape("browDownRight");
   return {
-    browY: Num.clamp(shape("browInnerUp") * CAMERA.browUp - down * CAMERA.browDown, -ONE, ONE),
-    browAngle: Num.clamp(
+    browY: Curves.clamp(shape("browInnerUp") * CAMERA.browUp - down * CAMERA.browDown, -FULL, FULL),
+    browAngle: Curves.clamp(
       down * CAMERA.angleDown - shape("browInnerUp") * CAMERA.angleUp,
-      -ONE,
-      ONE,
+      -FULL,
+      FULL,
     ),
   };
 };
@@ -141,21 +141,21 @@ const mouthOf = (
   shape: (name: string) => number,
   micOn: boolean,
 ): Pick<CameraTargets, "eyeSmile" | "mouthOpen" | "mouthForm" | "mouthWidth"> => {
-  const smile = (shape("mouthSmileLeft") + shape("mouthSmileRight")) / TWO;
+  const smile = (shape("mouthSmileLeft") + shape("mouthSmileRight")) / HALVES;
   return {
-    eyeSmile: Num.clamp((smile - CAMERA.smileFrom) / CAMERA.smileSpan, ZERO, ONE),
+    eyeSmile: Curves.clamp((smile - CAMERA.smileFrom) / CAMERA.smileSpan, NO_AMOUNT, FULL),
     mouthOpen: Option.liftPredicate(
-      Num.clamp(shape("jawOpen") * CAMERA.jaw, ZERO, ONE),
+      Curves.clamp(shape("jawOpen") * CAMERA.jaw, NO_AMOUNT, FULL),
       () => !micOn,
     ),
-    mouthForm: Num.clamp(
+    mouthForm: Curves.clamp(
       smile * CAMERA.smileForm -
         (shape("mouthFrownLeft") + shape("mouthFrownRight")) * CAMERA.frown,
-      -ONE,
-      ONE,
+      -FULL,
+      FULL,
     ),
-    mouthWidth: Num.clamp(
-      ONE - shape("mouthPucker") * CAMERA.pucker + smile * CAMERA.smileWidth,
+    mouthWidth: Curves.clamp(
+      FULL - shape("mouthPucker") * CAMERA.pucker + smile * CAMERA.smileWidth,
       CAMERA.widthMin,
       CAMERA.widthMax,
     ),
@@ -167,10 +167,10 @@ const targetsOf = (
   at: { readonly mirror: boolean; readonly micOn: boolean },
 ): CameraTargets => {
   const shape = shapeOf(reading.shapes);
-  const head = headOf(reading.matrix, Branch.pick(at.mirror, ONE, -ONE));
+  const head = headOf(reading.matrix, Branch.pick(at.mirror, FULL, -FULL));
   return {
     ...head,
-    bodyX: Num.clamp(head.yaw / CAMERA.bodyFromYaw, -ONE, ONE),
+    bodyX: Curves.clamp(head.yaw / CAMERA.bodyFromYaw, -FULL, FULL),
     ...eyesOf(shape, at.mirror),
     ...browsOf(shape),
     ...mouthOf(shape, at.micOn),

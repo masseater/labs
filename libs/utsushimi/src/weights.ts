@@ -1,9 +1,9 @@
-import { ZERO } from "./consts.ts";
+import { NO_AMOUNT } from "./consts.ts";
 
 export class Weights {
   readonly #map = new Map<string, number>();
 
-  public readonly get = (name: string): number => this.#map.get(name) ?? ZERO;
+  public readonly get = (name: string): number => this.#map.get(name) ?? NO_AMOUNT;
 
   public readonly set = (name: string, weight: number): void => {
     this.#map.set(name, weight);
@@ -21,7 +21,7 @@ export class Weights {
 
   public readonly resetAll = (): void => {
     for (const name of this.#map.keys()) {
-      this.#map.set(name, ZERO);
+      this.#map.set(name, NO_AMOUNT);
     }
   };
 

@@ -1,13 +1,14 @@
 import { Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { Branch } from "#/branch.ts";
-import { TWO, ZERO } from "#/consts.ts";
-import { FACE, NONE } from "#/gl/index.ts";
+import { HALVES, NO_AMOUNT } from "#/consts.ts";
+import { FACE, UNMASKED } from "#/gl/index.ts";
+import { EYE_SIDE } from "#/rig/key-picture/index.ts";
 
 import { BodyParts } from "./body-part.ts";
 import { EyeParts } from "./eye-part.ts";
+import type { Layer } from "./load-avatar/index.ts";
 import type { Part, Scene } from "./part.ts";
-import type { Layer } from "./spec.ts";
 
 /** @hime5 utsushimi.diff-part.iris-diff */
 const IRIS_DIFF = /ハート|しいたけ|ぐるぐる|闇/u;
@@ -27,19 +28,19 @@ const attachedToEye = (scene: Scene, key: string): boolean =>
 
 const diffBase = (scene: Scene, layer: Layer, key: string): Part => {
   if (IRIS_DIFF.test(layer.name)) {
-    const right = layer.left + layer.width / TWO < scene.rig.head.centerX;
-    return EyeParts.eyePart(scene, layer, Branch.pick(right, "R", "L"));
+    const right = layer.left + layer.width / HALVES < scene.rig.head.centerX;
+    return EyeParts.eyePart(scene, layer, Branch.pick(right, EYE_SIDE.right, EYE_SIDE.left));
   }
   if (attachedToEye(scene, key)) {
-    return EyeParts.eyeFollowPart(scene, NONE);
+    return EyeParts.eyeFollowPart(scene, UNMASKED);
   }
-  return BodyParts.skinPart(scene.rig, Branch.pick(BARE_DIFF.test(layer.name), NONE, FACE));
+  return BodyParts.skinPart(scene.rig, Branch.pick(BARE_DIFF.test(layer.name), UNMASKED, FACE));
 };
 
 const diffPart = (scene: Scene, layer: Layer): Part => {
   const key = pipe(layer.name, Str.replace(SIDE_SUFFIX, ""));
   const base = diffBase(scene, layer, key);
-  const weight = (): number => scene.diffs.get(key) ?? ZERO;
+  const weight = (): number => scene.diffs.get(key) ?? NO_AMOUNT;
   const blush = key === "赤面";
   return {
     ...base,

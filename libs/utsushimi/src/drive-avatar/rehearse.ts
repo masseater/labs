@@ -1,13 +1,12 @@
 import { Option, pipe } from "effect";
 
-import { ONE, ZERO } from "#/consts.ts";
-import { Num } from "#/num.ts";
-import { VOWELS, vowelRecord } from "#/vowels.ts";
+import { FULL, NO_AMOUNT } from "#/consts.ts";
+import { Curves } from "#/num.ts";
+import { VOWELS, vowelRecord, VOWEL } from "#/vowels.ts";
 import type { Vowel, VowelWeights } from "#/vowels.ts";
 
-import { Hearing } from "./speech.ts";
-import { Talk } from "./talk.ts";
-import type { Line } from "./talk.ts";
+import { Hearing, Talk } from "./play-script/index.ts";
+import type { Line } from "./play-script/index.ts";
 import { SILENT } from "./vowels.ts";
 import type { VowelInput } from "./vowels.ts";
 
@@ -25,15 +24,15 @@ export const oneHot = (vowel: Vowel): VowelWeights => vowelRecord((each) => Numb
 /** @hime5 utsushimi.drive-avatar.rehearse.quiet-input */
 export const quietInput: VowelInput = {
   weights: SILENT,
-  volume: ZERO,
-  voiced: ONE,
+  volume: NO_AMOUNT,
+  voiced: FULL,
   loud: Option.none(),
 };
 
 const sayInput = (vowel: Vowel, volume: number): VowelInput => ({
   weights: oneHot(vowel),
   volume,
-  voiced: ONE,
+  voiced: FULL,
   loud: Option.none(),
 });
 
@@ -61,9 +60,10 @@ const lipAt = (at: { readonly time: number; readonly start: number }): LipRound 
   if (round >= REHEARSE.rounds) {
     return { input: quietInput, over: true };
   }
-  const vowel = VOWELS[round % VOWELS.length] ?? "a";
+  const vowel = VOWELS[round % VOWELS.length] ?? VOWEL.ah;
   const open =
-    Math.sin(Math.PI * Num.clamp((beat - round) / REHEARSE.open, ZERO, ONE)) ** REHEARSE.power;
+    Math.sin(Math.PI * Curves.clamp((beat - round) / REHEARSE.open, NO_AMOUNT, FULL)) **
+    REHEARSE.power;
   return { input: sayInput(vowel, open), over: false };
 };
 

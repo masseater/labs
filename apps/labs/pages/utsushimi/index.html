@@ -33,6 +33,9 @@
   <body>
     <canvas id="view" aria-label="立ち絵"></canvas>
     <script type="module">
+      import { Effect, pipe } from "effect";
+      import { FetchHttpClient } from "effect/http";
+
       import "utsushimi/panel.css";
       import { startViewer } from "utsushimi";
 
@@ -40,7 +43,11 @@
       if (!query.has("assets")) {
         query.set("assets", "/utsushimi/upstream/");
       }
-      startViewer({ search: `?${query}` });
+      pipe(
+        startViewer({ search: `?${query}` }),
+        Effect.provide(FetchHttpClient.layer),
+        Effect.runPromise,
+      );
     </script>
   </body>
 </html>

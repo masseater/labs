@@ -1,11 +1,11 @@
 import { Option, Record as Rec, pipe } from "effect";
 
-import { TWO } from "#/consts.ts";
+import { HALVES } from "#/consts.ts";
 
-import type { Rig } from "./clump.ts";
 import { Frame } from "./frame.ts";
 import type { Frames } from "./frame.ts";
-import type { AvatarSpec, FrameSpec, Layer } from "./spec.ts";
+import type { Rig } from "./hair-sway/index.ts";
+import type { AvatarSpec, FrameSpec, Layer } from "./load-avatar/index.ts";
 
 export class Pins {
   readonly #rig: Rig;
@@ -47,7 +47,7 @@ export class Pins {
         const frame = new Frame(this.#rig, {
           spec,
           frames: this.#frames,
-          anchor: [layer.left + layer.width / TWO, layer.top + layer.height / TWO],
+          anchor: [layer.left + layer.width / HALVES, layer.top + layer.height / HALVES],
           stand: false,
         });
         this.#made.set(name, frame);

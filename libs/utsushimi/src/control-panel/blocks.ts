@@ -1,28 +1,26 @@
+import { Effect } from "effect";
+
 import type { PanelParts } from "#/control-panel/parts.ts";
 
+import { Preferences } from "./adjust/index.ts";
 import type { BlockSetup } from "./block-setup.ts";
-import { Chrome } from "./chrome.ts";
-import { Export } from "./export.ts";
-import { Expressions } from "./expressions.ts";
+import { Chrome, Export, Expressions, Modes, Obs, Placement } from "./controls/index.ts";
 import { Mic } from "./mic.ts";
-import { Modes } from "./modes.ts";
-import { Obs } from "./obs.ts";
-import { Placement } from "./placement.ts";
-import { Preferences } from "./preferences.ts";
 
-const build =
-  (parts: PanelParts) =>
-  (setup: BlockSetup): void => {
-    const { root } = setup.view;
-    Preferences.build(parts)(setup);
-    Export.wire(parts)(setup.sections);
-    Expressions.wire(parts)(root);
-    Chrome.wire(parts)(root);
-    Modes.wire(parts)(setup.view);
-    Mic.wire(parts)(setup.view);
-    Obs.wire(parts)(root);
-    Placement.wire(parts)(root);
-  };
+const build = Effect.fn(function* build(
+  parts: PanelParts,
+  setup: BlockSetup,
+): Effect.fn.Return<void> {
+  const { root } = setup.view;
+  yield* Preferences.build(parts, setup);
+  yield* Export.wire(parts, setup.sections);
+  yield* Expressions.wire(parts, root);
+  yield* Chrome.wire(parts, root);
+  yield* Modes.wire(parts, setup.view);
+  yield* Mic.wire(parts, setup.view);
+  yield* Obs.wire(parts, root);
+  yield* Placement.wire(parts, root);
+});
 
 /** @hime5 utsushimi.blocks.blocks */
 export const Blocks = { build };

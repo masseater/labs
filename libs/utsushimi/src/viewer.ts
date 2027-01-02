@@ -1,5 +1,4 @@
 import { Effect, Option, Random, pipe } from "effect";
-import { FetchHttpClient } from "effect/http";
 import type { HttpClient } from "effect/http";
 
 import { Renderer } from "#/gl/index.ts";
@@ -48,14 +47,9 @@ const run = Effect.fn(function* run(search: string) {
     ),
   );
   const { senses, panel } = yield* Console.open(staged, { avatar, puppet, query, canvas });
-  Loop.begin(query, { director: staged.director, puppet, senses, panel });
+  yield* Loop.begin(query, { director: staged.director, puppet, senses, panel });
   Object.assign(globalThis, { __ready: true });
 });
-
-const launch = (
-  program: Effect.Effect<unknown, AvatarLoadError | ViewerError, HttpClient.HttpClient>,
-): Promise<void> =>
-  Effect.runPromise(pipe(program, Effect.asVoid, Effect.provide(FetchHttpClient.layer)));
 
 /** @hime5 utsushimi.viewer.viewer-start */
 export interface ViewerStart {
@@ -68,12 +62,11 @@ const randomOf = (draw: () => number): Random.Random => ({
   nextIntUnsafe: () => Math.floor(draw() * Number.MAX_SAFE_INTEGER),
 });
 
-export const startViewer = (start: ViewerStart): Promise<void> =>
-  Option.fromNullishOr(start.draw).pipe(
-    Option.match({
-      onNone: () => run(start.search),
-      onSome: (draw) =>
-        pipe(run(start.search), Effect.provideService(Random.Random, randomOf(draw))),
-    }),
-    launch,
-  );
+/** @internal */
+export const startViewer = (
+  start: ViewerStart,
+): Effect.Effect<void, AvatarLoadError | ViewerError, HttpClient.HttpClient> =>
+  Option.match(Option.fromNullishOr(start.draw), {
+    onNone: () => run(start.search),
+    onSome: (draw) => pipe(run(start.search), Effect.provideService(Random.Random, randomOf(draw))),
+  });

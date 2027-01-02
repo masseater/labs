@@ -1,8 +1,8 @@
 import { Number as Numeric } from "effect";
 
 import { Branch } from "#/branch.ts";
-import { ONE, TAU, ZERO } from "#/consts.ts";
-import { Num } from "#/num.ts";
+import { FULL, NO_AMOUNT, START, STEP, TAU } from "#/consts.ts";
+import { Curves } from "#/num.ts";
 import { Vec } from "#/vec.ts";
 
 /** @hime5 utsushimi.rig.jig.puru */
@@ -67,21 +67,22 @@ const settled = (dt: number, out: Vec): Vec => {
   );
 };
 
-const outside = (dt: number): boolean => !Numeric.between(dt, { minimum: ZERO, maximum: PURU.end });
+const outside = (dt: number): boolean =>
+  !Numeric.between(dt, { minimum: NO_AMOUNT, maximum: PURU.end });
 
 const puruXY = (dt: number, out: Vec): Vec => {
   if (outside(dt)) {
-    return out.set(ZERO, ZERO);
+    return out.set(NO_AMOUNT, NO_AMOUNT);
   }
   if (dt < PURU.anticipate) {
-    const shrink = -Num.smoother(dt / PURU.anticipate) * -PURU.shrink;
+    const shrink = -Curves.smoother(dt / PURU.anticipate) * -PURU.shrink;
     return out.set(shrink, shrink);
   }
   if (dt < PURU.anticipate + PURU.swell) {
-    const eased = Num.smoother((dt - PURU.anticipate) / PURU.swell);
+    const eased = Curves.smoother((dt - PURU.anticipate) / PURU.swell);
     return out.set(
-      Num.lerp(PURU.shrink, PURU.wideX, eased),
-      Num.lerp(PURU.shrink, PURU.wideY, eased),
+      Curves.lerp(PURU.shrink, PURU.wideX, eased),
+      Curves.lerp(PURU.shrink, PURU.wideY, eased),
     );
   }
   return settled(dt, out);
@@ -112,17 +113,17 @@ const puru = new Vec();
 
 export class Jig {
   readonly #late: boolean;
-  #jx = ZERO;
-  #jy = ZERO;
-  #vx = ZERO;
-  #vy = ZERO;
-  #lastX = ZERO;
-  #lastY = ZERO;
+  #jx = NO_AMOUNT;
+  #jy = NO_AMOUNT;
+  #vx = NO_AMOUNT;
+  #vy = NO_AMOUNT;
+  #lastX = NO_AMOUNT;
+  #lastY = NO_AMOUNT;
   #armed = false;
   #start = JIG.never;
-  #px = ZERO;
-  #py = ZERO;
-  #shimmer = ZERO;
+  #px = NO_AMOUNT;
+  #py = NO_AMOUNT;
+  #shimmer = NO_AMOUNT;
 
   public constructor(late: boolean) {
     this.#late = late;
@@ -159,28 +160,28 @@ export class Jig {
       input.amount;
     this.#lastX = gaze.gazeX;
     this.#lastY = gaze.gazeY;
-    for (let index = ZERO; index < input.steps; index += ONE) {
+    for (let index = START; index < input.steps; index += STEP) {
       this.#integrate(input.step);
     }
-    this.#jx = Num.clamp(this.#jx, -JIG.maxX, JIG.maxX);
-    this.#jy = Num.clamp(this.#jy, -JIG.maxY, JIG.maxY);
+    this.#jx = Curves.clamp(this.#jx, -JIG.maxX, JIG.maxX);
+    this.#jy = Curves.clamp(this.#jy, -JIG.maxY, JIG.maxY);
   };
 
   readonly #arm = (input: JigInput, open: number): void => {
-    const opened = Math.min(open, ONE);
+    const opened = Math.min(open, FULL);
     if (opened < JIG.armBelow * input.rest) {
       this.#armed = true;
       return;
     }
     if (this.#armed && opened >= JIG.fireAbove * input.rest) {
       this.#armed = false;
-      this.#start = input.seconds + Branch.pick(this.#late, JIG.lateDelay, ZERO);
+      this.#start = input.seconds + Branch.pick(this.#late, JIG.lateDelay, NO_AMOUNT);
     }
   };
 
   readonly #pulse = (input: JigInput): void => {
     puruXY(input.seconds - this.#start, puru);
-    const scale = Branch.pick(this.#late, JIG.lateScale, ONE);
+    const scale = Branch.pick(this.#late, JIG.lateScale, FULL);
     this.#px += (puru.x * scale - this.#px) * input.follow;
     this.#py += (puru.y * scale - this.#py) * input.follow;
     const lane = Number(this.#late);

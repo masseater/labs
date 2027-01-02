@@ -1,4 +1,4 @@
-import { ONE, TWO, ZERO } from "#/consts.ts";
+import { FULL, HALVES, NO_AMOUNT } from "#/consts.ts";
 
 import { Grid } from "./grid.ts";
 import type { Rect } from "./grid.ts";
@@ -6,7 +6,7 @@ import { Mesh } from "./mesh.ts";
 import type { MeshData } from "./mesh.ts";
 import { setUpProgram } from "./program.ts";
 import type { Uniforms } from "./program.ts";
-import { NONE } from "./selectors.ts";
+import { UNMASKED } from "./selectors.ts";
 import type { Selector } from "./selectors.ts";
 import { Targets } from "./targets.ts";
 import type { Target } from "./targets.ts";
@@ -48,18 +48,28 @@ const INVISIBLE = 0.003;
 /** @hime5 utsushimi.renderer.level */
 const LEVEL = 0;
 
+/** @hime5 utsushimi.renderer.corner */
+const CORNER = { topLeft: 0, topRight: 1, bottomLeft: 2, bottomRight: 3 };
+
 /** @hime5 utsushimi.renderer.quad */
 const QUAD = {
-  positions: [-ONE, ONE, ONE, ONE, -ONE, -ONE, ONE, -ONE],
-  uvs: [ZERO, ZERO, ONE, ZERO, ZERO, ONE, ONE, ONE],
-  indices: [ZERO, ONE, TWO, ONE, TWO + ONE, TWO],
+  positions: [-FULL, FULL, FULL, FULL, -FULL, -FULL, FULL, -FULL],
+  uvs: [NO_AMOUNT, NO_AMOUNT, FULL, NO_AMOUNT, NO_AMOUNT, FULL, FULL, FULL],
+  indices: [
+    CORNER.topLeft,
+    CORNER.topRight,
+    CORNER.bottomLeft,
+    CORNER.topRight,
+    CORNER.bottomRight,
+    CORNER.bottomLeft,
+  ],
 };
 
 /** @hime5 utsushimi.renderer.screen */
-const SCREEN: View = { cx: ZERO, cy: ZERO, half: ONE };
+const SCREEN: View = { cx: NO_AMOUNT, cy: NO_AMOUNT, half: FULL };
 
 /** @hime5 utsushimi.renderer.no-tint */
-const NO_TINT: Tint = [ONE, ONE, ONE];
+const NO_TINT: Tint = [FULL, FULL, FULL];
 
 const screenQuad = (): MeshData => ({
   positions: Float32Array.from(QUAD.positions),
@@ -112,12 +122,12 @@ export class Renderer {
 
   public grid(rect: Rect, cell: number): GridMesh {
     const data = Grid.data(rect, cell);
-    return { mesh: this.mesh(data), rest: data.rest, vertices: data.rest.length / TWO };
+    return { mesh: this.mesh(data), rest: data.rest, vertices: data.rest.length / HALVES };
   }
 
   public upload(mesh: Mesh): void {
     this.gl.bindBuffer(this.gl.ARRAY_BUFFER, mesh.positionBuffer);
-    this.gl.bufferSubData(this.gl.ARRAY_BUFFER, ZERO, mesh.positions);
+    this.gl.bufferSubData(this.gl.ARRAY_BUFFER, NO_AMOUNT, mesh.positions);
   }
 
   public resize(): void {
@@ -139,8 +149,8 @@ export class Renderer {
       this.#uniforms.view,
       view.cx,
       view.cy,
-      ONE / (view.half * aspect),
-      ONE / view.half,
+      FULL / (view.half * aspect),
+      FULL / view.half,
     );
   }
 
@@ -177,17 +187,17 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.bindVertexArray(mesh.vao);
-    gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, ZERO);
+    gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, NO_AMOUNT);
   }
 
   public layer(drawing: () => void, selection: Selection): void {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.#layer.framebuffer);
-    gl.clearColor(ZERO, ZERO, ZERO, ZERO);
+    gl.clearColor(NO_AMOUNT, NO_AMOUNT, NO_AMOUNT, NO_AMOUNT);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform1i(this.#uniforms.mode, MODE.normal);
     gl.blendFunc(gl.ONE, gl.ONE);
-    this.select(NONE, NONE);
+    this.select(UNMASKED, UNMASKED);
     drawing();
     gl.bindFramebuffer(gl.FRAMEBUFFER, UNBOUND_TARGET);
     this.#compose(selection);
@@ -195,20 +205,20 @@ export class Renderer {
 
   public beginMask(view: View): void {
     const { gl } = this;
-    gl.viewport(ZERO, ZERO, this.#canvas.width, this.#canvas.height);
+    gl.viewport(NO_AMOUNT, NO_AMOUNT, this.#canvas.width, this.#canvas.height);
     this.setView(view);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, UNBOUND_TEXTURE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.#mask.framebuffer);
     gl.colorMask(true, true, true, true);
-    gl.clearColor(ZERO, ZERO, ZERO, ZERO);
+    gl.clearColor(NO_AMOUNT, NO_AMOUNT, NO_AMOUNT, NO_AMOUNT);
     gl.clear(gl.COLOR_BUFFER_BIT);
     this.#maskBlend();
   }
 
   public maskChannel(channel: Selector, draw: () => void): void {
     const [red, green, blue, alpha] = channel;
-    this.gl.colorMask(red > ZERO, green > ZERO, blue > ZERO, alpha > ZERO);
+    this.gl.colorMask(red > NO_AMOUNT, green > NO_AMOUNT, blue > NO_AMOUNT, alpha > NO_AMOUNT);
     draw();
   }
 
@@ -233,7 +243,7 @@ export class Renderer {
     const view = this.#view;
     this.blend(false);
     this.select(selection.first, selection.second);
-    this.gl.uniform4f(this.#uniforms.view, ZERO, ZERO, ONE, ONE);
+    this.gl.uniform4f(this.#uniforms.view, NO_AMOUNT, NO_AMOUNT, FULL, FULL);
     this.draw(this.#screen, this.#layer.texture, selection.alpha);
     this.setView(view);
   }

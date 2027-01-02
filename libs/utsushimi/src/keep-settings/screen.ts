@@ -1,7 +1,7 @@
 import { Option, Schema } from "effect";
 
 import type { Knobs } from "#/knobs.ts";
-import { Num } from "#/num.ts";
+import { Curves } from "#/num.ts";
 import { Storage } from "#/storage.ts";
 
 import type { ModelKeys } from "./keys.ts";
@@ -18,8 +18,8 @@ const SectionsSchema = Schema.Record(Schema.String, Schema.Boolean);
 
 export type Sections = typeof SectionsSchema.Type;
 
-/** @hime5 utsushimi.screen.half */
-const HALF = { min: 60, max: 6000 };
+/** @hime5 utsushimi.screen.half-range */
+const HALF_RANGE = { min: 60, max: 6000 };
 
 /** @hime5 utsushimi.screen.open */
 const OPEN = "1";
@@ -27,13 +27,14 @@ const OPEN = "1";
 /** @hime5 utsushimi.screen.closed */
 const CLOSED = "0";
 
-const loadView = (keys: ModelKeys, view: Knobs<ViewKnob>): void => {
+const loadView = (keys: ModelKeys, view: Knobs<ViewKnob>): Knobs<ViewKnob> => {
   const saved = Storage.read(keys.view, SavedView);
   if (Option.isSome(saved)) {
     view.set("cx", saved.value.cx);
     view.set("cy", saved.value.cy);
-    view.set("half", Num.clamp(saved.value.half, HALF.min, HALF.max));
+    view.set("half", Curves.clamp(saved.value.half, HALF_RANGE.min, HALF_RANGE.max));
   }
+  return view;
 };
 
 const saveView = (keys: ModelKeys, view: Knobs<ViewKnob>): Option.Option<string> =>
@@ -63,5 +64,5 @@ export const Screen = {
   saveSections,
   loadExprsOpen,
   saveExprsOpen,
-  HALF,
+  HALF_RANGE,
 };

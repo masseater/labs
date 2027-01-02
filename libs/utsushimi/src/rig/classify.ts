@@ -1,15 +1,15 @@
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import { FACE, NONE } from "#/gl/index.ts";
+import { FACE, UNMASKED } from "#/gl/index.ts";
 
 import { BodyParts } from "./body-part.ts";
 import type { Builder } from "./builder.ts";
 import { EyeParts } from "./eye-part.ts";
 import { FixtureParts } from "./fixture-part.ts";
 import { HairParts } from "./hair-part.ts";
+import type { Layer } from "./load-avatar/index.ts";
 import { PART_DEFAULTS, sideOfName } from "./part.ts";
 import type { Part } from "./part.ts";
-import type { Layer } from "./spec.ts";
 
 /** @hime5 utsushimi.classify.rule */
 type Rule = (builder: Builder, layer: Layer) => Option.Option<Part>;
@@ -53,7 +53,7 @@ const pathRules: Readonly<Record<string, Rule>> = {
     Option.some(BodyParts.contourPart(builder.scene.rig, layer.name)),
   "頭/顔/鼻": (builder) =>
     Option.some({ ...PART_DEFAULTS, cell: NOSE_CELL, deform: builder.scene.nose.apply }),
-  "頭/顔": (builder) => Option.some(BodyParts.skinPart(builder.scene.rig, NONE)),
+  "頭/顔": (builder) => Option.some(BodyParts.skinPart(builder.scene.rig, UNMASKED)),
   "頭/顔/眉毛": (builder, layer) =>
     Option.some(EyeParts.browPart(builder.scene, layer, sideOfName(layer.name))),
   "頭/前髪": (builder) => Option.some(HairParts.frontHair(builder.scene.rig)),
