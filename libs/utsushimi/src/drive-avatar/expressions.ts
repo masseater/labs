@@ -1,9 +1,10 @@
 import type { AvatarSpec, ExpressionSpec } from "#/rig/index.ts";
 
+import { EXPRESSION } from "./expression-names.ts";
 import KEYED from "./expressions.json" with { type: "json" };
 
 /** @hime5 utsushimi.expressions.neutral */
-export const NEUTRAL = "通常";
+export const NEUTRAL: string = EXPRESSION.normal;
 
 /** @hime5 utsushimi.expressions.ex-keys */
 export const EX_KEYS = [

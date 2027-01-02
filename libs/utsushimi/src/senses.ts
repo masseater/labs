@@ -1,6 +1,6 @@
 import { Effect, Exit, Option, Scope, pipe } from "effect";
 
-import { ONE } from "#/consts.ts";
+import { FULL } from "#/consts.ts";
 import type { CameraStart, SenseControls } from "#/control-panel/index.ts";
 import { openFaceTracker } from "#/drive-avatar/index.ts";
 import type { Director, FaceReading, LipReading } from "#/drive-avatar/index.ts";
@@ -12,7 +12,7 @@ import type { Vowel } from "#/vowels.ts";
 const FRAME_RATE = 60;
 
 /** @hime5 utsushimi.senses.frame */
-const FRAME = ONE / FRAME_RATE;
+const FRAME = FULL / FRAME_RATE;
 
 /** @hime5 utsushimi.senses.tracker */
 const TRACKER = { wasm: "mediapipe-wasm", model: "face_landmarker.task" };

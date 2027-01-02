@@ -1,8 +1,8 @@
 import type { Accessories } from "./accessory.ts";
-import type { Deform } from "./hair.ts";
+import type { Deform } from "./hair-sway/index.ts";
 import type { Scene } from "./part.ts";
-import type { Physics } from "./physics.ts";
 import type { Pins } from "./pins.ts";
+import type { Physics } from "./swinging/index.ts";
 
 /** @hime5 utsushimi.builder.builder */
 export interface Builder {

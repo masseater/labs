@@ -2,16 +2,14 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import { Vec } from "#/vec.ts";
 
-import type { Rig } from "./clump.ts";
 import { Frame } from "./frame.ts";
 import type { Frames } from "./frame.ts";
-import { Geometry } from "./geometry.ts";
-import { HairPose } from "./hair.ts";
-import type { Deform } from "./hair.ts";
-import type { Phys } from "./phys.ts";
-import type { Physics } from "./physics.ts";
+import type { Rig, Deform } from "./hair-sway/index.ts";
+import { HairPose } from "./hair-sway/index.ts";
+import { Geometry } from "./head-space/index.ts";
 import type { Pins } from "./pins.ts";
-import { PhysShift } from "./shift.ts";
+import type { Phys, Physics } from "./swinging/index.ts";
+import { PhysShift } from "./swinging/index.ts";
 
 /** @hime5 utsushimi.accessory.piece */
 export interface Piece {

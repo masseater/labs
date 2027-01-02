@@ -1,4 +1,4 @@
-import { ONE, TWO, ZERO } from "#/consts.ts";
+import { AXES, ENDS, START, STEP } from "#/consts.ts";
 
 import type { MeshData } from "./mesh.ts";
 
@@ -23,16 +23,16 @@ interface Shape {
 
 const gridIndices = ({ columns, rows }: Shape): Uint16Array => {
   const indices: number[] = [];
-  for (let row = ZERO; row < rows; row += ONE) {
-    for (let column = ZERO; column < columns; column += ONE) {
-      const at = row * (columns + ONE) + column;
+  for (let row = START; row < rows; row += STEP) {
+    for (let column = START; column < columns; column += STEP) {
+      const at = row * (columns + STEP) + column;
       indices.push(
         at,
-        at + ONE,
-        at + columns + ONE,
-        at + ONE,
-        at + columns + TWO,
-        at + columns + ONE,
+        at + STEP,
+        at + columns + STEP,
+        at + STEP,
+        at + columns + ENDS,
+        at + columns + STEP,
       );
     }
   }
@@ -43,25 +43,25 @@ const gridPoints = (
   rect: Rect,
   { columns, rows }: Shape,
 ): readonly [Float32Array, Float32Array] => {
-  const count = (columns + ONE) * (rows + ONE);
-  const rest = new Float32Array(count * TWO);
-  const uvs = new Float32Array(count * TWO);
-  for (let at = ZERO; at < count; at += ONE) {
-    const column = at % (columns + ONE);
-    const row = Math.floor(at / (columns + ONE));
+  const count = (columns + STEP) * (rows + STEP);
+  const rest = new Float32Array(count * AXES);
+  const uvs = new Float32Array(count * AXES);
+  for (let at = START; at < count; at += STEP) {
+    const column = at % (columns + STEP);
+    const row = Math.floor(at / (columns + STEP));
     rest.set(
       [rect.left + (rect.width * column) / columns, rect.top + (rect.height * row) / rows],
-      at * TWO,
+      at * AXES,
     );
-    uvs.set([column / columns, row / rows], at * TWO);
+    uvs.set([column / columns, row / rows], at * AXES);
   }
   return [rest, uvs];
 };
 
 const gridData = (rect: Rect, cell: number): GridData => {
   const shape = {
-    columns: Math.max(TWO, Math.ceil(rect.width / cell)),
-    rows: Math.max(TWO, Math.ceil(rect.height / cell)),
+    columns: Math.max(ENDS, Math.ceil(rect.width / cell)),
+    rows: Math.max(ENDS, Math.ceil(rect.height / cell)),
   };
   const [rest, uvs] = gridPoints(rect, shape);
   return { rest, uvs, positions: new Float32Array(rest.length), indices: gridIndices(shape) };

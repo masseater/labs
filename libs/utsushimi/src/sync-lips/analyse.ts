@@ -1,9 +1,12 @@
 import { Array as Arr, Function as Fn, Option, pipe, Number as Num } from "effect";
 
-import { ONE, TAU, TWO, ZERO } from "#/consts.ts";
+import { FULL, NO_AMOUNT, START, STEP, TAU } from "#/consts.ts";
 
 import { formantPeaks, secondFormant } from "./formants.ts";
 import { linearPrediction } from "./lpc.ts";
+
+/** @hime5 utsushimi.analyse.crossings-per-cycle */
+const CROSSINGS_PER_CYCLE = 2;
 
 /** @hime5 utsushimi.analyse.analysis */
 export interface Analysis {
@@ -19,8 +22,8 @@ const RATE = { target: 11_025, orderPerKilohertz: 1000, orderExtra: 3 };
 /** @hime5 utsushimi.analyse.window */
 const WINDOW = { emphasis: 0.97, hammingBase: 0.54, hammingSwing: 0.46 };
 
-/** @hime5 utsushimi.analyse.first */
-const FIRST = { low: 220, high: 1200, gateShare: 0.6 };
+/** @hime5 utsushimi.analyse.first-formant */
+const FIRST_FORMANT = { low: 220, high: 1200, gateShare: 0.6 };
 
 /** @hime5 utsushimi.analyse.arity */
 const ARITY = 2;
@@ -37,7 +40,7 @@ export const decimationOf: {
   (frameLength: number): (sampleRate: number) => Decimation;
   (sampleRate: number, frameLength: number): Decimation;
 } = Fn.dual(ARITY, (sampleRate: number, frameLength: number): Decimation => {
-  const factor = Math.max(ONE, Math.round(sampleRate / RATE.target));
+  const factor = Math.max(FULL, Math.round(sampleRate / RATE.target));
   const rate = sampleRate / factor;
   return {
     factor,
@@ -47,36 +50,40 @@ export const decimationOf: {
   };
 });
 
-const sample = (samples: Float32Array, index: number): number => samples[index] ?? ZERO;
+const sample = (samples: Float32Array, index: number): number => samples[index] ?? NO_AMOUNT;
 
 const crosses = (samples: Float32Array, index: number): boolean =>
-  index > ZERO && sample(samples, index) >= ZERO !== sample(samples, index - ONE) >= ZERO;
+  index > NO_AMOUNT &&
+  sample(samples, index) >= NO_AMOUNT !== sample(samples, index - STEP) >= NO_AMOUNT;
 
 const loudness = (samples: Float32Array, sampleRate: number): readonly [number, number] => {
-  let sum = ZERO;
-  let crossings = ZERO;
-  for (let index = ZERO; index < samples.length; index += ONE) {
+  let sum = NO_AMOUNT;
+  let crossings = NO_AMOUNT;
+  for (let index = START; index < samples.length; index += STEP) {
     sum += sample(samples, index) * sample(samples, index);
     crossings += Number(crosses(samples, index));
   }
-  return [Math.sqrt(sum / samples.length), (crossings * sampleRate) / (TWO * samples.length)];
+  return [
+    Math.sqrt(sum / samples.length),
+    (crossings * sampleRate) / (CROSSINGS_PER_CYCLE * samples.length),
+  ];
 };
 
 const average = (samples: Float32Array, start: number, factor: number): number => {
-  let sum = ZERO;
-  for (let offset = ZERO; offset < factor; offset += ONE) {
+  let sum = NO_AMOUNT;
+  for (let offset = START; offset < factor; offset += STEP) {
     sum += sample(samples, start + offset);
   }
   return sum / factor;
 };
 
 const hamming = (index: number, length: number): number =>
-  WINDOW.hammingBase - WINDOW.hammingSwing * Math.cos((TAU * index) / (length - ONE));
+  WINDOW.hammingBase - WINDOW.hammingSwing * Math.cos((TAU * index) / (length - STEP));
 
 const shaped = (samples: Float32Array, decimation: Decimation): Float64Array => {
   const output = new Float64Array(decimation.length);
-  let previous = ZERO;
-  for (let index = ZERO; index < decimation.length; index += ONE) {
+  let previous = NO_AMOUNT;
+  for (let index = START; index < decimation.length; index += STEP) {
     const value = average(samples, index * decimation.factor, decimation.factor);
     output[index] = (value - WINDOW.emphasis * previous) * hamming(index, decimation.length);
     previous = value;
@@ -85,7 +92,7 @@ const shaped = (samples: Float32Array, decimation: Decimation): Float64Array => 
 };
 
 const inFirstRange = ([frequency]: readonly [number, number]): boolean =>
-  Num.between(frequency, { minimum: FIRST.low, maximum: FIRST.high });
+  Num.between(frequency, { minimum: FIRST_FORMANT.low, maximum: FIRST_FORMANT.high });
 
 const formantPair = (signal: Float64Array, decimation: Decimation): readonly [number, number] =>
   pipe(
@@ -97,13 +104,13 @@ const formantPair = (signal: Float64Array, decimation: Decimation): readonly [nu
         Option.map(([first]): readonly [number, number] => [
           first,
           Option.match(secondFormant(peaks, first), {
-            onNone: () => ZERO,
+            onNone: () => NO_AMOUNT,
             onSome: ([second]) => second,
           }),
         ]),
       ),
     ),
-    Option.getOrElse((): readonly [number, number] => [ZERO, ZERO]),
+    Option.getOrElse((): readonly [number, number] => [NO_AMOUNT, NO_AMOUNT]),
   );
 
 /** @hime5 utsushimi.analyse.frame */
@@ -117,8 +124,8 @@ export const analyseFrame = ({ samples, sampleRate, gate }: Frame): Analysis => 
   const decimation = decimationOf(sampleRate, samples.length);
   const [rms, crossings] = loudness(samples, sampleRate);
   const signal = shaped(samples, decimation);
-  if (rms <= gate * FIRST.gateShare) {
-    return { rms, crossings, first: ZERO, second: ZERO };
+  if (rms <= gate * FIRST_FORMANT.gateShare) {
+    return { rms, crossings, first: NO_AMOUNT, second: NO_AMOUNT };
   }
   const [first, second] = formantPair(signal, decimation);
   return { rms, crossings, first, second };

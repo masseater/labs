@@ -5,7 +5,7 @@ import type { Assembly } from "#/avatar/assembly.ts";
 import { Branch } from "#/branch.ts";
 import type { Director } from "#/drive-avatar/index.ts";
 import type { Renderer, View } from "#/gl/index.ts";
-import { EYE_SIDES } from "#/rig/index.ts";
+import { EYE_SIDES, EYE_SIDE } from "#/rig/index.ts";
 import type { Avatar, EyeTune, Hair, Phys, ShapeMod, Tune, UserTaste } from "#/rig/index.ts";
 import type { Toggle } from "#/toggle.ts";
 
@@ -129,7 +129,7 @@ export class Puppet {
     const final = this.#assembly.face.face;
     for (const side of EYE_SIDES) {
       features.eyes[side].update({
-        open: Branch.pick(side === "R", final.eyeR, final.eyeL),
+        open: Branch.pick(side === EYE_SIDE.right, final.eyeR, final.eyeL),
         smile: final.eyeSmile,
         tilt: final.eyeTilt,
         jito: final.eyeJito,

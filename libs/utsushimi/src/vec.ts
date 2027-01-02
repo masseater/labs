@@ -1,8 +1,8 @@
-import { ZERO } from "./consts.ts";
+import { NO_AMOUNT } from "./consts.ts";
 
 export class Vec {
-  #x = ZERO;
-  #y = ZERO;
+  #x = NO_AMOUNT;
+  #y = NO_AMOUNT;
 
   public get x(): number {
     return this.#x;
@@ -25,9 +25,9 @@ export class Vec {
   };
 }
 
-const read = (values: Float32Array, index: number): number => values[index] ?? ZERO;
+const read = (values: Float32Array, index: number): number => values[index] ?? NO_AMOUNT;
 
-const at = (values: readonly number[], index: number): number => values[index] ?? ZERO;
+const at = (values: readonly number[], index: number): number => values[index] ?? NO_AMOUNT;
 
-/** @hime5 utsushimi.vec.values */
-export const Values = { read, at };
+/** @hime5 utsushimi.vec.cells */
+export const Cells = { read, at };

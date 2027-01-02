@@ -1,12 +1,15 @@
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
-import { ONE, TWO, ZERO } from "#/consts.ts";
+import { FULL, NO_AMOUNT, STEP } from "#/consts.ts";
 import { VOWELS, vowelRecord } from "#/vowels.ts";
 import type { Vowel, VowelWeights } from "#/vowels.ts";
 
 import type { Analysis } from "./analyse.ts";
 import { FORMANT_CENTERS } from "./vowels.ts";
 import type { Formants, LipSettings } from "./vowels.ts";
+
+/** @hime5 utsushimi.tracker.gaussian-width */
+const GAUSSIAN_WIDTH = 2;
 
 /** @hime5 utsushimi.tracker.track */
 const TRACK = {
@@ -31,7 +34,7 @@ interface Gathering {
 }
 
 const sum = (values: readonly number[]): number => {
-  let total = ZERO;
+  let total = NO_AMOUNT;
   for (const value of values) {
     total += value;
   }
@@ -47,10 +50,10 @@ export interface LipState {
   readonly second: number;
 }
 
-const ease = (time: number, dt: number): number => ONE - Math.exp(-dt / time);
+const ease = (time: number, dt: number): number => FULL - Math.exp(-dt / time);
 
 const followFormant = (current: number, measured: number): number => {
-  if (current === ZERO) {
+  if (current === NO_AMOUNT) {
     return measured;
   }
   return current + (measured - current) * TRACK.formantFollow;
@@ -60,17 +63,18 @@ const closeness = (measured: Formants, center: Formants): number => {
   const along = Math.log(measured.first / center.first);
   const across = Math.log(measured.second / center.second);
   return (
-    Math.exp(-(along * along + across * across) / (TWO * TRACK.spread * TRACK.spread)) + TRACK.floor
+    Math.exp(-(along * along + across * across) / (GAUSSIAN_WIDTH * TRACK.spread * TRACK.spread)) +
+    TRACK.floor
   );
 };
 
 export class VowelTracker {
   readonly #settings: LipSettings;
-  #volume = ZERO;
-  #voiced = ZERO;
-  #first = ZERO;
-  #second = ZERO;
-  readonly #weights: Record<Vowel, number> = vowelRecord(() => ZERO);
+  #volume = NO_AMOUNT;
+  #voiced = NO_AMOUNT;
+  #first = NO_AMOUNT;
+  #second = NO_AMOUNT;
+  readonly #weights: Record<Vowel, number> = vowelRecord(() => NO_AMOUNT);
   #gathering = Option.none<Gathering>();
 
   public constructor(settings: LipSettings) {
@@ -90,7 +94,9 @@ export class VowelTracker {
   public read(analysis: Analysis, dt: number): LipState {
     const level = this.#level(analysis.rms);
     const speaking =
-      analysis.first > ZERO && analysis.second > ZERO && analysis.crossings < TRACK.breath;
+      analysis.first > NO_AMOUNT &&
+      analysis.second > NO_AMOUNT &&
+      analysis.crossings < TRACK.breath;
     const time = this.#volumeTime(level);
     this.#volume += (level - this.#volume) * ease(time, dt);
     const voicedNow = speaking && level > TRACK.voicedLevel;
@@ -103,7 +109,7 @@ export class VowelTracker {
   }
 
   public gather(): void {
-    this.#gathering = Option.some({ count: ZERO, first: ZERO, second: ZERO });
+    this.#gathering = Option.some({ count: NO_AMOUNT, first: NO_AMOUNT, second: NO_AMOUNT });
   }
 
   public learned(): Option.Option<Formants> {
@@ -122,7 +128,7 @@ export class VowelTracker {
   #gather(analysis: Analysis): void {
     if (Option.isSome(this.#gathering)) {
       const sums = this.#gathering.value;
-      sums.count += ONE;
+      sums.count += STEP;
       sums.first += Math.log(analysis.first);
       sums.second += Math.log(analysis.second);
     }
@@ -130,7 +136,7 @@ export class VowelTracker {
 
   #level(rms: number): number {
     const { gate, gain } = this.#settings;
-    return Math.min(ONE, Math.max(ZERO, (rms - gate) / (gate * TRACK.levelSpan)) * gain);
+    return Math.min(FULL, Math.max(NO_AMOUNT, (rms - gate) / (gate * TRACK.levelSpan)) * gain);
   }
 
   #volumeTime(level: number): number {
@@ -147,7 +153,7 @@ export class VowelTracker {
     const total = sum(raw);
     const ratio = ease(TRACK.weightTime, dt);
     for (const [index, vowel] of VOWELS.entries()) {
-      const share = (raw[index] ?? ZERO) / total;
+      const share = (raw[index] ?? NO_AMOUNT) / total;
       this.#weights[vowel] += (share - this.#weights[vowel]) * ratio;
     }
   }

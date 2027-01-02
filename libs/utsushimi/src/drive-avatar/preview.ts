@@ -1,7 +1,7 @@
 import { Option, pipe } from "effect";
 
-import { ONE, TAU, ZERO } from "#/consts.ts";
-import { Num } from "#/num.ts";
+import { FULL, NO_AMOUNT, TAU } from "#/consts.ts";
+import { Curves } from "#/num.ts";
 import type { ParamKey } from "#/rig/index.ts";
 
 import type { ParamState } from "./params.ts";
@@ -23,10 +23,10 @@ const PREVIEW = {
 
 const shakeOf = (elapsed: number): number =>
   Math.sin((TAU * elapsed) / PREVIEW.period) *
-  (ONE - Num.sstep(PREVIEW.shakeEnd, PREVIEW.shakeOut, elapsed));
+  (FULL - Curves.sstep(PREVIEW.shakeEnd, PREVIEW.shakeOut, elapsed));
 
 const nodOf = (elapsed: number): number =>
-  Num.clamp((elapsed - PREVIEW.nodFrom) / PREVIEW.nodSpan, ZERO, ONE);
+  Curves.clamp((elapsed - PREVIEW.nodFrom) / PREVIEW.nodSpan, NO_AMOUNT, FULL);
 
 export class Preview {
   #start = Option.none<number>();
@@ -40,26 +40,26 @@ export class Preview {
       this.#start,
       Option.map((start) => seconds - start),
       Option.match({
-        onNone: () => ZERO,
+        onNone: () => NO_AMOUNT,
         onSome: (elapsed) => this.#shake(params, elapsed),
       }),
     );
   };
 
   readonly #shake = (params: ParamState, elapsed: number): number => {
-    if (elapsed >= PREVIEW.span || elapsed < ZERO) {
+    if (elapsed >= PREVIEW.span || elapsed < NO_AMOUNT) {
       this.#start = Option.none();
       return elapsed;
     }
     const mix =
-      Num.sstep(ZERO, PREVIEW.rise, elapsed) *
-      (ONE - Num.sstep(PREVIEW.span - PREVIEW.fall, PREVIEW.span, elapsed));
+      Curves.sstep(NO_AMOUNT, PREVIEW.rise, elapsed) *
+      (FULL - Curves.sstep(PREVIEW.span - PREVIEW.fall, PREVIEW.span, elapsed));
     const toward = (key: ParamKey, goal: number): void => {
-      params.aim(key, Num.lerp(params.targetOf(key), goal, mix));
+      params.aim(key, Curves.lerp(params.targetOf(key), goal, mix));
     };
     toward("yaw", PREVIEW.yaw * shakeOf(elapsed));
     toward("pitch", PREVIEW.nod * Math.sin(Math.PI * nodOf(elapsed)));
-    toward("roll", ZERO);
+    toward("roll", NO_AMOUNT);
     toward("bodyX", PREVIEW.body * shakeOf(elapsed));
     return elapsed;
   };

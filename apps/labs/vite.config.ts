@@ -12,28 +12,18 @@ const [FIRST_PAGE] = PAGES;
 /** @hime5 labs.vite.config.first-page-title */
 const FIRST_PAGE_TITLE = "夕景カット撮影ラボ";
 
+/** @hime5 labs.vite.config.hand-models */
+const HAND_MODELS = decodeURIComponent(
+  new URL(
+    "./dist/profiles/generic-hand/*.glb",
+    import.meta.resolve("@webxr-input-profiles/assets/package.json"),
+  ).pathname,
+);
+
 const pagePath = (page: string): string =>
   decodeURIComponent(new URL(`pages/${page}/index.html`, import.meta.url).pathname);
 
 export default defineConfig({
-  msch: {
-    devDependencies: {
-      "workers-otel needs the OpenTelemetry API as a peer": { use: ["instrumentation"] },
-    },
-    fallow: {
-      dynamicallyLoaded: ["src/vite/view-transition.css"],
-      ignoreDependencies: [
-        "@fontsource/dela-gothic-one",
-        "@fontsource/ibm-plex-mono",
-        "@fontsource/shippori-mincho-b1",
-        "@fontsource/zen-kaku-gothic-new",
-        "@webxr-input-profiles/assets",
-        "d3-array",
-        "d3-polygon",
-        "three",
-      ],
-    },
-  },
   run: ownerSiteRun([
     servesPage({ url: `https://${ZONE}/${FIRST_PAGE}/`, marker: FIRST_PAGE_TITLE }),
   ]),
@@ -60,7 +50,7 @@ export default defineConfig({
     viteStaticCopy({
       targets: [
         {
-          src: "../node_modules/@webxr-input-profiles/assets/dist/profiles/generic-hand/*.glb",
+          src: HAND_MODELS,
           dest: "split-pad/webxr-input-profiles/dist/profiles/generic-hand",
           rename: { stripBase: true },
         },

@@ -2,14 +2,12 @@ import { Option, Record as Rec, pipe } from "effect";
 
 import { FACE } from "#/gl/index.ts";
 
-import { Clump } from "./clump.ts";
-import type { Rig } from "./clump.ts";
-import type { Deform } from "./hair.ts";
-import { HairPose } from "./hair.ts";
+import { Clump, HairPose } from "./hair-sway/index.ts";
+import type { Rig, Deform } from "./hair-sway/index.ts";
+import type { Shells, Surface } from "./head-space/index.ts";
+import type { ClumpSpec, Layer } from "./load-avatar/index.ts";
 import { PART_DEFAULTS } from "./part.ts";
 import type { Part } from "./part.ts";
-import type { ClumpSpec, Layer } from "./spec.ts";
-import type { Shells, Surface } from "./surfaces.ts";
 
 /** @hime5 utsushimi.hair-part.cell */
 const CELL = { hair: 40, clump: 24, shadow: 40 };

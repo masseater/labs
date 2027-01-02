@@ -1,11 +1,13 @@
+import { Effect } from "effect";
+
 import type { PanelParts, PanelView } from "#/control-panel/parts.ts";
 
-import { Dom } from "./dom.ts";
+import { Dom } from "./dom/index.ts";
 import { markup } from "./markup.ts";
 import { SectionState } from "./sections.ts";
 
-const insert = (parts: PanelParts): PanelView => {
-  const made = markup();
+const insert = Effect.fn(function* insert(parts: PanelParts): Effect.fn.Return<PanelView> {
+  const made = yield* markup();
   document.body.classList.add("bg-room");
   parts.canvas.after(made.camera, made.panel, made.show);
   const status = Dom.find(made.panel, "#status", HTMLElement);
@@ -16,7 +18,7 @@ const insert = (parts: PanelParts): PanelView => {
       status.textContent = text;
     },
   };
-};
+});
 
 const sectionsOf = (parts: PanelParts, root: HTMLElement): SectionState => {
   const sections = new SectionState(root, parts.query.open);

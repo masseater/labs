@@ -1,7 +1,7 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import { ONE, ZERO } from "#/consts.ts";
-import { Num } from "#/num.ts";
+import { FULL, NO_AMOUNT, STEP } from "#/consts.ts";
+import { Curves } from "#/num.ts";
 
 import STROKES from "./blink-strokes.json" with { type: "json" };
 
@@ -53,7 +53,7 @@ const strokeOf =
     hold: between(draw, ranges.hold),
     open: between(draw, ranges.open),
     gap: Option.match(Option.fromNullishOr(ranges.gap), {
-      onNone: () => ZERO,
+      onNone: () => NO_AMOUNT,
       onSome: (gap) => between(draw, gap),
     }),
   });
@@ -73,17 +73,18 @@ const strokesOf = (draw: Draw): readonly Stroke[] =>
 
 const closing = (stroke: Stroke, elapsed: number): number => {
   if (elapsed < BLINK.anticipate) {
-    return ONE + BLINK.swell * Math.sin((Math.PI * elapsed) / BLINK.anticipate);
+    return FULL + BLINK.swell * Math.sin((Math.PI * elapsed) / BLINK.anticipate);
   }
-  const ratio = (elapsed - BLINK.anticipate) / Math.max(ONE, stroke.close - BLINK.anticipate);
-  return ONE - ratio * ratio * ratio;
+  const ratio = (elapsed - BLINK.anticipate) / Math.max(FULL, stroke.close - BLINK.anticipate);
+  return FULL - ratio * ratio * ratio;
 };
 
 const opening = (stroke: Stroke, elapsed: number): number =>
-  (ONE - (ONE - elapsed / stroke.open) ** BLINK.cube) * BLINK.overshoot;
+  (FULL - (FULL - elapsed / stroke.open) ** BLINK.cube) * BLINK.overshoot;
 
 const popping = (elapsed: number): number =>
-  ONE + BLINK.popAmount * (ONE - Num.smoother(Num.clamp(elapsed / BLINK.pop, ZERO, ONE)));
+  FULL +
+  BLINK.popAmount * (FULL - Curves.smoother(Curves.clamp(elapsed / BLINK.pop, NO_AMOUNT, FULL)));
 
 const reopening = (stroke: Stroke, opened: number, last: boolean): Option.Option<number> => {
   if (opened < stroke.open) {
@@ -102,7 +103,7 @@ const openness = (stroke: Stroke, elapsed: number, last: boolean): Option.Option
   }
   const held = elapsed - stroke.close;
   if (held < stroke.hold) {
-    return Option.some(ZERO);
+    return Option.some(NO_AMOUNT);
   }
   return reopening(stroke, held - stroke.hold, last);
 };
@@ -111,8 +112,8 @@ export class Blink {
   readonly #draw: Draw;
   #next = BLINK.first;
   #strokes = Option.none<readonly Stroke[]>();
-  #index = ZERO;
-  #start = ZERO;
+  #index = NO_AMOUNT;
+  #start = NO_AMOUNT;
 
   public constructor(draw: Draw) {
     this.#draw = draw;
@@ -129,7 +130,7 @@ export class Blink {
   public readonly openAt = (time: number): number => {
     if (Option.isNone(this.#strokes)) {
       if (time < this.#next) {
-        return ONE;
+        return FULL;
       }
       this.#begin(time);
     }
@@ -141,22 +142,27 @@ export class Blink {
 
   readonly #begin = (time: number): void => {
     this.#strokes = Option.some(strokesOf(this.#draw));
-    this.#index = ZERO;
+    this.#index = NO_AMOUNT;
     this.#start = time;
   };
 
   readonly #follow = (time: number, strokes: readonly Stroke[]): number => {
-    const last = this.#index === strokes.length - ONE;
+    const last = this.#index === strokes.length - STEP;
     const stroke = pipe(
       Arr.get(strokes, this.#index),
-      Option.getOrElse((): Stroke => ({ close: ZERO, hold: ZERO, open: ONE, gap: ZERO })),
+      Option.getOrElse((): Stroke => ({
+        close: NO_AMOUNT,
+        hold: NO_AMOUNT,
+        open: FULL,
+        gap: NO_AMOUNT,
+      })),
     );
     const open = openness(stroke, time - this.#start, last);
     if (Option.isSome(open)) {
       return open.value;
     }
     this.#advance(time, last);
-    return ONE;
+    return FULL;
   };
 
   readonly #advance = (time: number, last: boolean): void => {
@@ -165,7 +171,7 @@ export class Blink {
       this.#next = time + this.#pause();
       return;
     }
-    this.#index += ONE;
+    this.#index += STEP;
     this.#start = time;
   };
 

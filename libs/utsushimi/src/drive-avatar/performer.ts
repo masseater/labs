@@ -1,17 +1,14 @@
 import { Option } from "effect";
 
-import { ONE, ZERO } from "#/consts.ts";
-import { Num } from "#/num.ts";
+import { FULL, NO_AMOUNT } from "#/consts.ts";
+import { Curves } from "#/num.ts";
 
-import type { Stage } from "./actor.ts";
 import { Camera } from "./camera.ts";
 import type { FaceReading } from "./camera.ts";
-import { Demo, Wobble } from "./demo.ts";
-import type { DemoPose } from "./demo.ts";
 import type { ParamState } from "./params.ts";
+import type { Stage, DemoPose, Spoken } from "./play-script/index.ts";
+import { Demo, Wobble, Saccade } from "./play-script/index.ts";
 import { Preview } from "./preview.ts";
-import { Saccade } from "./saccade.ts";
-import type { Spoken } from "./speech.ts";
 
 /** @hime5 utsushimi.performer.mouse */
 const MOUSE = {
@@ -75,16 +72,16 @@ const CAMERA_PARAMS = [
 ] as const;
 
 /** @hime5 utsushimi.performer.open-eyes */
-const OPEN_EYES = { right: ONE, left: ONE };
+const OPEN_EYES = { right: FULL, left: FULL };
 
 export class Performer {
   readonly #params: ParamState;
   readonly #saccade: Saccade;
   readonly #demo: Demo;
   readonly #preview = new Preview();
-  #mouseX = ZERO;
-  #mouseY = ZERO;
-  #bodyAct = ZERO;
+  #mouseX = NO_AMOUNT;
+  #mouseY = NO_AMOUNT;
+  #bodyAct = NO_AMOUNT;
 
   public constructor(parts: { readonly params: ParamState; readonly draw: () => number }) {
     this.#params = parts.params;
@@ -118,7 +115,7 @@ export class Performer {
 
   public readonly stop = (): void => {
     this.#demo.stop();
-    this.#bodyAct = ZERO;
+    this.#bodyAct = NO_AMOUNT;
     this.#params.rest("mouthForm");
     this.#params.rest("browY");
     this.#params.rest("browAngle");
@@ -152,8 +149,8 @@ export class Performer {
         MOUSE.rollSmall * wob(seconds * MOUSE.smallRollRate, MOUSE.smallRollSeed),
     );
     this.#params.aim("bodyX", x * MOUSE.body);
-    this.#params.aim("gazeX", Num.clamp(x * MOUSE.gaze + this.#saccade.x, -ONE, ONE));
-    this.#params.aim("gazeY", Num.clamp(y * MOUSE.gaze + this.#saccade.y, -ONE, ONE));
+    this.#params.aim("gazeX", Curves.clamp(x * MOUSE.gaze + this.#saccade.x, -FULL, FULL));
+    this.#params.aim("gazeY", Curves.clamp(y * MOUSE.gaze + this.#saccade.y, -FULL, FULL));
   };
 
   public readonly bend = (time: number): void => {
@@ -171,7 +168,7 @@ export class Performer {
     this.#params.aim("gazeY", pose.gazeY);
     this.#params.aim(
       "mouthForm",
-      Num.clamp(this.#params.defaults.mouthForm + pose.smile, -ONE, ONE),
+      Curves.clamp(this.#params.defaults.mouthForm + pose.smile, -FULL, FULL),
     );
     this.#params.aim("browY", pose.browY);
     return pose.voice;

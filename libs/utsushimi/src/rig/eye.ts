@@ -1,17 +1,16 @@
 import { Option, pipe } from "effect";
 
-import { ONE, TWO, ZERO } from "#/consts.ts";
-import { Num } from "#/num.ts";
-import { Values } from "#/vec.ts";
+import { AXIS, FULL, HALVES, NO_AMOUNT, STEP } from "#/consts.ts";
+import { Curves } from "#/num.ts";
+import { Cells } from "#/vec.ts";
 import type { Vec } from "#/vec.ts";
 
-import { Group, GROUP_DEFAULTS } from "./group.ts";
-import type { Head } from "./head.ts";
+import { Group, GROUP_DEFAULTS } from "./head-space/index.ts";
+import type { Head } from "./head-space/index.ts";
 import { Jig } from "./jig.ts";
-import { EYE_SIDE } from "./key-eye-build.ts";
-import type { EyeSide } from "./key-eye-build.ts";
-import type { EyeInput, EyeMap, KeyEye } from "./key-eye.ts";
-import type { EyeCurve, Layer } from "./spec.ts";
+import { EYE_SIDE } from "./key-picture/index.ts";
+import type { EyeSide, EyeInput, EyeMap, KeyEye } from "./key-picture/index.ts";
+import type { EyeCurve, Layer } from "./load-avatar/index.ts";
 
 /** @hime5 utsushimi.eye.eye */
 const EYE = {
@@ -28,7 +27,7 @@ const EYE = {
   lashTurn: 0.25,
 };
 
-const { read } = Values;
+const { read } = Cells;
 
 /** @hime5 utsushimi.eye.eye-state */
 export interface EyeState {
@@ -85,7 +84,8 @@ const lensOf = (layer: Option.Option<Layer>): readonly [number, number] =>
     layer,
     Option.match({
       onNone: () => [EYE.lensDefault * EYE.lens, EYE.lensDefault * EYE.lens] as const,
-      onSome: (found) => [(found.width / TWO) * EYE.lens, (found.height / TWO) * EYE.lens] as const,
+      onSome: (found) =>
+        [(found.width / HALVES) * EYE.lens, (found.height / HALVES) * EYE.lens] as const,
     }),
   );
 
@@ -100,7 +100,7 @@ export class Eye {
   readonly #head: Head;
   readonly #lines: Lines;
   readonly #sign: number;
-  #state: EyeState = { open: ONE, smile: ZERO, gazeX: ZERO, gazeY: ZERO };
+  #state: EyeState = { open: FULL, smile: NO_AMOUNT, gazeX: NO_AMOUNT, gazeY: NO_AMOUNT };
 
   public constructor(head: Head, parts: EyeParts) {
     this.side = parts.side;
@@ -111,16 +111,16 @@ export class Eye {
     this.#iris = parts.curve.iris;
     this.#head = head;
     this.#lines = linesOf(parts.curve);
-    this.#sign = Num.signOf(parts.curve.iris[ZERO] - head.centerX);
+    this.#sign = Curves.signOf(parts.curve.iris[AXIS.x] - head.centerX);
     this.map = { lashX: this.lashX, apply: this.group.apply };
   }
 
   public get centerX(): number {
-    return this.#iris[ZERO];
+    return this.#iris[AXIS.x];
   }
 
   public get centerY(): number {
-    return this.#iris[ONE];
+    return this.#iris[AXIS.y];
   }
 
   public get state(): EyeState {
@@ -140,11 +140,11 @@ export class Eye {
 
   public readonly lidDy = (at: Vec): number => {
     const lines = this.#lines;
-    const index = Num.clamp(Math.round(at.x - lines.left), ZERO, lines.count - ONE);
+    const index = Curves.clamp(Math.round(at.x - lines.left), NO_AMOUNT, lines.count - STEP);
     const upper = read(lines.upper, index);
     const lower = read(lines.lower, index);
-    const ratio = Num.clamp((at.y - upper) / Math.max(lower - upper, ONE), ZERO, ONE);
-    return Num.lerp(
+    const ratio = Curves.clamp((at.y - upper) / Math.max(lower - upper, FULL), NO_AMOUNT, FULL);
+    return Curves.lerp(
       read(lines.lids.upper, index) - upper,
       read(lines.lids.lower, index) - lower,
       ratio,
@@ -153,33 +153,33 @@ export class Eye {
 
   public readonly lashX = (x: number): number => {
     const far = this.#farOf();
-    if (far <= ZERO) {
+    if (far <= NO_AMOUNT) {
       return x;
     }
     const corner = this.#cornerX();
     const reach = (x - corner) * this.#sign;
-    if (reach <= ZERO) {
+    if (reach <= NO_AMOUNT) {
       return x;
     }
-    const stretch = Num.lerp(
-      ONE,
-      ONE / Math.max(this.group.scaleX, EYE.minScale),
-      Math.min(this.#head.tune.lash, EYE.lashMax) * Num.sstep(ZERO, EYE.lashTurn, far),
+    const stretch = Curves.lerp(
+      FULL,
+      FULL / Math.max(this.group.scaleX, EYE.minScale),
+      Math.min(this.#head.tune.lash, EYE.lashMax) * Curves.sstep(NO_AMOUNT, EYE.lashTurn, far),
     );
     return corner + this.#sign * reach * stretch;
   };
 
   readonly #farOf = (): number => {
     const { tune, pose } = this.#head;
-    if (tune.lash === ZERO) {
-      return ZERO;
+    if (tune.lash === NO_AMOUNT) {
+      return NO_AMOUNT;
     }
-    return Num.clamp(this.#sign * pose.sinY, ZERO, ONE);
+    return Curves.clamp(this.#sign * pose.sinY, NO_AMOUNT, FULL);
   };
 
   readonly #cornerX = (): number => {
     const { left, count } = this.#lines;
-    if (this.#sign < ZERO) {
+    if (this.#sign < NO_AMOUNT) {
       return left + EYE.innerCorner * count;
     }
     return left + EYE.outerCorner * count;

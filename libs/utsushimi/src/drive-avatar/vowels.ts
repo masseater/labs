@@ -1,7 +1,7 @@
 import { Option, Record as Rec, pipe } from "effect";
 
-import { ONE, ZERO } from "#/consts.ts";
-import { Num } from "#/num.ts";
+import { FULL, NO_AMOUNT } from "#/consts.ts";
+import { Curves } from "#/num.ts";
 import type { AvatarSpec, Params, VowelShape } from "#/rig/index.ts";
 import { VOWELS, vowelRecord } from "#/vowels.ts";
 import type { Vowel, VowelWeights } from "#/vowels.ts";
@@ -69,19 +69,22 @@ const shapeOf = (spec: AvatarSpec, vowel: Vowel): Shape => {
 const voiceVolume = (input: VowelInput): number =>
   Option.getOrElse(
     input.loud,
-    () => Math.max(input.volume, ZERO) ** VOICE.power * Num.lerp(VOICE.breathy, ONE, input.voiced),
+    () =>
+      Math.max(input.volume, NO_AMOUNT) ** VOICE.power *
+      Curves.lerp(VOICE.breathy, FULL, input.voiced),
   );
 
 const openVolume = (input: VowelInput): number =>
   Option.getOrElse(
     input.loud,
-    () => input.volume ** VOICE.power * VOICE.openGain * Num.lerp(VOICE.breathy, ONE, input.voiced),
+    () =>
+      input.volume ** VOICE.power * VOICE.openGain * Curves.lerp(VOICE.breathy, FULL, input.voiced),
   );
 
 const talkOf = (input: VowelInput): number =>
   Option.match(input.loud, {
-    onNone: () => Num.sstep(VOICE.talkFrom, VOICE.talkTo, input.volume),
-    onSome: () => ONE,
+    onNone: () => Curves.sstep(VOICE.talkFrom, VOICE.talkTo, input.volume),
+    onSome: () => FULL,
   });
 
 export const voiceOf = (input: VowelInput): Voice => ({
@@ -106,13 +109,13 @@ export class VowelMouth {
   }
 
   public readonly targetsOf = (input: VowelInput): MouthTargets => {
-    let sum = ZERO;
+    let sum = NO_AMOUNT;
     const totals = new Map<ShapeKey, number>();
     for (const vowel of VOWELS) {
       const weight = input.weights[vowel];
       sum += weight;
       for (const key of Rec.keys(SHAPE_TARGETS)) {
-        totals.set(key, (totals.get(key) ?? ZERO) + weight * this.#shapes[vowel][key]);
+        totals.set(key, (totals.get(key) ?? NO_AMOUNT) + weight * this.#shapes[vowel][key]);
       }
     }
     const talk = talkOf(input);
@@ -122,9 +125,9 @@ export class VowelMouth {
       Rec.map((param, key) => {
         const value = this.#averageOf(key, { totals, sum, silent });
         if (key === "open") {
-          return Num.clamp(value * openVolume(input), ZERO, ONE);
+          return Curves.clamp(value * openVolume(input), NO_AMOUNT, FULL);
         }
-        return Num.lerp(this.#rest[param], value, talk);
+        return Curves.lerp(this.#rest[param], value, talk);
       }),
     );
   };
@@ -138,7 +141,7 @@ export class VowelMouth {
     },
   ): number => {
     if (!at.silent) {
-      return (at.totals.get(key) ?? ZERO) / at.sum;
+      return (at.totals.get(key) ?? NO_AMOUNT) / at.sum;
     }
     if (key === "open") {
       return VOICE.restOpen;
@@ -148,4 +151,4 @@ export class VowelMouth {
 }
 
 /** @hime5 utsushimi.vowels.silent */
-export const SILENT: VowelWeights = vowelRecord(() => ZERO);
+export const SILENT: VowelWeights = vowelRecord(() => NO_AMOUNT);

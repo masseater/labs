@@ -1,15 +1,13 @@
 import { Option } from "effect";
 
-import { ONE, ZERO } from "#/consts.ts";
-import { Num } from "#/num.ts";
+import { FULL, NO_AMOUNT } from "#/consts.ts";
+import { Curves } from "#/num.ts";
 import { Vec } from "#/vec.ts";
 
-import type { Rig } from "./clump.ts";
-import { Geometry } from "./geometry.ts";
-import { HairPose } from "./hair.ts";
-import type { Deform } from "./hair.ts";
-import type { FrameSpec } from "./spec.ts";
-import { EDGE_BAND } from "./surfaces.ts";
+import type { Rig, Deform } from "./hair-sway/index.ts";
+import { HairPose } from "./hair-sway/index.ts";
+import { Geometry, EDGE_BAND } from "./head-space/index.ts";
+import type { FrameSpec } from "./load-avatar/index.ts";
 
 /** @hime5 utsushimi.frame.ear */
 const EAR = { tuck: 150, tuckTurn: 0.42, stay: 0.25, stayReach: 80, depth: -0.79 };
@@ -34,18 +32,20 @@ const earX = (
 ): number => {
   const { head } = rig;
   const { sinY } = head.pose;
-  if (ear.side * sinY > ZERO) {
+  if (ear.side * sinY > NO_AMOUNT) {
     return (
-      ear.x + ear.drift - ear.side * EAR.tuck * Num.clamp(Math.abs(sinY) / EAR.tuckTurn, ZERO, ONE)
+      ear.x +
+      ear.drift -
+      ear.side * EAR.tuck * Curves.clamp(Math.abs(sinY) / EAR.tuckTurn, NO_AMOUNT, FULL)
     );
   }
   return (
     ear.x +
     ear.drift *
-      Num.lerp(
-        ONE,
+      Curves.lerp(
+        FULL,
         EAR.stay,
-        Num.clamp((Math.abs(ear.x - head.centerX) - ear.reach) / EAR.stayReach, ZERO, ONE),
+        Curves.clamp((Math.abs(ear.x - head.centerX) - ear.reach) / EAR.stayReach, NO_AMOUNT, FULL),
       )
   );
 };
@@ -55,7 +55,7 @@ export const earDeform =
   (at) => {
     const { head, surfaces } = rig;
     const { pose } = head;
-    const side = Num.signOf(at.x - head.centerX);
+    const side = Curves.signOf(at.x - head.centerX);
     const reach = surfaces.skin.radius(at.y) + EDGE_BAND;
     const edge = head.centerX + side * reach;
     Geometry.surfMap(head, surfaces.skin, earPoint.set(edge, at.y));
@@ -124,7 +124,7 @@ export class Frame {
   readonly #down = new Vec();
   #follower = Option.none<Deform>();
   #stamp = UNSTAMPED;
-  #jacobian: readonly [number, number, number, number] = [ONE, ZERO, ZERO, ONE];
+  #jacobian: readonly [number, number, number, number] = [FULL, NO_AMOUNT, NO_AMOUNT, FULL];
 
   public constructor(
     rig: Rig,

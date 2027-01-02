@@ -3,8 +3,9 @@ import { fileURLToPath } from "node:url";
 import { Array as Arr, Effect, FileSystem, Path, pipe } from "effect";
 import type { Plugin } from "vite";
 
-import { ensureUpstream, runtime } from "#/api/index.ts";
+import { SEQUENTIAL } from "#/sequential.ts";
 
+import { ensureUpstream, runtime } from "./upstream.ts";
 import { route } from "./vite-plugin.ts";
 
 /** @hime5 utsushimi.publish-plugin.wasm */
@@ -24,9 +25,6 @@ const WASM_LOADER = "vision_wasm_internal.js";
 
 /** @hime5 utsushimi.publish-plugin.wasm-files */
 const WASM_FILES = [WASM_LOADER, "vision_wasm_internal.wasm"] as const;
-
-/** @hime5 utsushimi.publish-plugin.sequential */
-const SEQUENTIAL = { concurrency: 1 } as const;
 
 /** @hime5 utsushimi.publish-plugin.root */
 interface Root {
@@ -95,7 +93,7 @@ const readAll = Effect.fn(function* readAll(root: Root, base: string) {
 });
 
 const published = Effect.fn(function* published(options: PublishOptions) {
-  yield* Effect.promise(() => ensureUpstream(options.cache));
+  yield* ensureUpstream(options.cache);
   const roots: readonly Root[] = [
     ...pipe(
       PUBLISHED,
@@ -116,7 +114,7 @@ export const publishUpstream = (base: string): Plugin => {
     name: "utsushimi-publish-upstream",
     configureServer: (server) =>
       pipe(
-        Effect.promise(() => ensureUpstream(options.cache)),
+        ensureUpstream(options.cache),
         Effect.andThen(
           Effect.sync(() => {
             server.middlewares.use(

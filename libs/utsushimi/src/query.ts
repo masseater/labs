@@ -56,7 +56,7 @@ const setOf = (query: URLSearchParams): Table =>
   pipe(
     textOf(query, "set"),
     Option.flatMap(Schema.decodeUnknownOption(SetSchema)),
-    Option.getOrElse((): Table => ({})),
+    Option.match({ onNone: (): Table => ({}), onSome: (set): Table => set }),
   );
 
 const keptOf = (query: URLSearchParams): Readonly<Record<string, string>> =>

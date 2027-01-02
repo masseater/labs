@@ -26,26 +26,23 @@ const LOUDNESS = 0.2;
 /** @hime5 utsushimi.tracker.test.frames */
 const FRAMES = 30;
 
-/** @hime5 utsushimi.tracker.test.frames-per-second */
-const FRAMES_PER_SECOND = 60;
-
-/** @hime5 utsushimi.tracker.test.second */
-const SECOND = 1;
+/** @hime5 utsushimi.tracker.test.frame-rate */
+const FRAME_RATE = { frames: 60, seconds: 1 };
 
 /** @hime5 utsushimi.tracker.test.frame-seconds */
-const FRAME_SECONDS = SECOND / FRAMES_PER_SECOND;
+const FRAME_SECONDS = FRAME_RATE.seconds / FRAME_RATE.frames;
 
-/** @hime5 utsushimi.tracker.test.none */
-const NONE = 0;
+/** @hime5 utsushimi.tracker.test.silence */
+const SILENCE = 0;
 
 /** @hime5 utsushimi.tracker.test.step */
 const STEP = 1;
 
-/** @hime5 utsushimi.tracker.test.previous */
-const PREVIOUS = 1;
+/** @hime5 utsushimi.tracker.test.near-delay */
+const NEAR_DELAY = 1;
 
-/** @hime5 utsushimi.tracker.test.before-previous */
-const BEFORE_PREVIOUS = 2;
+/** @hime5 utsushimi.tracker.test.far-delay */
+const FAR_DELAY = 2;
 
 /** @hime5 utsushimi.tracker.test.pole */
 const POLE = 2;
@@ -54,11 +51,11 @@ const resonate = (input: Float64Array, frequency: number): Float64Array => {
   const radius = Math.exp((-Math.PI * BANDWIDTH) / SAMPLE_RATE);
   const angle = (POLE * Math.PI * frequency) / SAMPLE_RATE;
   const output = new Float64Array(input.length);
-  for (let index = NONE; index < input.length; index += STEP) {
+  for (let index = SILENCE; index < input.length; index += STEP) {
     output[index] =
-      (input[index] ?? NONE) +
-      POLE * radius * Math.cos(angle) * (output[index - PREVIOUS] ?? NONE) -
-      radius * radius * (output[index - BEFORE_PREVIOUS] ?? NONE);
+      (input[index] ?? SILENCE) +
+      POLE * radius * Math.cos(angle) * (output[index - NEAR_DELAY] ?? SILENCE) -
+      radius * radius * (output[index - FAR_DELAY] ?? SILENCE);
   }
   return output;
 };
@@ -66,8 +63,8 @@ const resonate = (input: Float64Array, frequency: number): Float64Array => {
 const voiced = (vowel: Vowel, offset: number): Float32Array => {
   const pulses = new Float64Array(FRAME);
   const period = Math.round(SAMPLE_RATE / PITCH);
-  for (let index = NONE; index < FRAME; index += STEP) {
-    pulses[index] = Number((index + offset) % period === NONE);
+  for (let index = SILENCE; index < FRAME; index += STEP) {
+    pulses[index] = Number((index + offset) % period === SILENCE);
   }
   const center = FORMANT_CENTERS[vowel];
   const shaped = resonate(
@@ -83,7 +80,7 @@ const voiced = (vowel: Vowel, offset: number): Float32Array => {
 
 const strongest = (vowel: Vowel): Vowel => {
   const tracker = new VowelTracker(DEFAULT_SETTINGS);
-  for (let frame = NONE; frame < FRAMES; frame += STEP) {
+  for (let frame = SILENCE; frame < FRAMES; frame += STEP) {
     tracker.read(
       analyseFrame({
         samples: voiced(vowel, frame * FRAME),
@@ -116,7 +113,7 @@ describe("the vowel tracker", () => {
       FRAME_SECONDS,
     );
 
-    expect(state.volume).toBe(NONE);
-    expect(state.voiced).toBe(NONE);
+    expect(state.volume).toBe(SILENCE);
+    expect(state.voiced).toBe(SILENCE);
   });
 });

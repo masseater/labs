@@ -1,6 +1,6 @@
-import { ONE, TAU, TWO, ZERO } from "#/consts.ts";
+import { CRITICAL_DAMPING, FULL, HALVES, NO_AMOUNT, START, STEP, TAU } from "#/consts.ts";
 import type { ExValues } from "#/drive-avatar/index.ts";
-import { Num } from "#/num.ts";
+import { Curves } from "#/num.ts";
 import type { Final, Params, Tune } from "#/rig/index.ts";
 
 /** @hime5 utsushimi.face.face */
@@ -31,21 +31,21 @@ export interface FaceInput {
 }
 
 const dampingOf = (bounce: number): number => {
-  if (bounce <= ONE) {
-    return Num.lerp(ONE, FACE.bounceSoft, bounce);
+  if (bounce <= FULL) {
+    return Curves.lerp(FULL, FACE.bounceSoft, bounce);
   }
-  return Num.lerp(FACE.bounceSoft, FACE.bounceFirm, bounce - ONE);
+  return Curves.lerp(FACE.bounceSoft, FACE.bounceFirm, bounce - FULL);
 };
 
 export class FaceState {
   readonly #face: Final;
-  #eyeRest = ONE;
+  #eyeRest = FULL;
   #browOn = false;
-  #browX = ZERO;
-  #browV = ZERO;
+  #browX = NO_AMOUNT;
+  #browV = NO_AMOUNT;
 
   public constructor(current: Readonly<Params>) {
-    this.#face = { ...current, mouthFormBase: ZERO };
+    this.#face = { ...current, mouthFormBase: NO_AMOUNT };
   }
 
   public get face(): Readonly<Final> {
@@ -67,45 +67,50 @@ export class FaceState {
     const face = this.#face;
     const { ex, tune } = input;
     const lookDown =
-      ONE -
+      FULL -
       FACE.lookDown *
-        Num.clamp(((-current.pitch / FACE.pitch) * tune.downMax) / FACE.downSpan, ZERO, ONE);
+        Curves.clamp(
+          ((-current.pitch / FACE.pitch) * tune.downMax) / FACE.downSpan,
+          NO_AMOUNT,
+          FULL,
+        );
     face.eyeR *= ex.eyeMul * ex.eyeMulR * lookDown;
     face.eyeL *= ex.eyeMul * ex.eyeMulL * lookDown;
     this.#eyeRest = ex.eyeMul * lookDown;
-    face.eyeSmile = Num.clamp(face.eyeSmile + ex.eyeSmile, ZERO, ONE);
+    face.eyeSmile = Curves.clamp(face.eyeSmile + ex.eyeSmile, NO_AMOUNT, FULL);
   };
 
   readonly #brows = (current: Readonly<Params>, input: FaceInput): void => {
     const face = this.#face;
     const { ex } = input;
     const browLink = this.#browLink(current, input);
-    face.browY = Num.clamp(face.browY + ex.browY + browLink, -FACE.browMax, FACE.browMax);
-    face.browAngle = Num.clamp(face.browAngle + ex.browAngle, -FACE.browMax, FACE.browMax);
-    face.browShow = Num.clamp(face.browShow + ex.browShow, ZERO, ONE);
+    face.browY = Curves.clamp(face.browY + ex.browY + browLink, -FACE.browMax, FACE.browMax);
+    face.browAngle = Curves.clamp(face.browAngle + ex.browAngle, -FACE.browMax, FACE.browMax);
+    face.browShow = Curves.clamp(face.browShow + ex.browShow, NO_AMOUNT, FULL);
   };
 
   readonly #browLink = (current: Readonly<Params>, input: FaceInput): number => {
     const face = this.#face;
-    const open = (current.eyeR + current.eyeL) / TWO;
+    const open = (current.eyeR + current.eyeL) / HALVES;
     const target =
-      FACE.shutLink * Num.clamp(ONE - open, ZERO, ONE) + FACE.wideLink * Math.max(open - ONE, ZERO);
+      FACE.shutLink * Curves.clamp(FULL - open, NO_AMOUNT, FULL) +
+      FACE.wideLink * Math.max(open - FULL, NO_AMOUNT);
     const link = this.#bounce(target, input);
     return (
       input.tune.link *
-      (FACE.upLink * Math.max(-face.gazeY, ZERO) -
-        FACE.downLink * Math.max(face.gazeY, ZERO) +
+      (FACE.upLink * Math.max(-face.gazeY, NO_AMOUNT) -
+        FACE.downLink * Math.max(face.gazeY, NO_AMOUNT) +
         link)
     );
   };
 
   readonly #bounce = (target: number, input: FaceInput): number => {
     const bounce = input.tune.browBounce;
-    if (bounce <= ZERO) {
+    if (bounce <= NO_AMOUNT) {
       this.#browOn = false;
       return target;
     }
-    const goal = target * (ONE + FACE.bounceGain * Math.min(bounce, ONE));
+    const goal = target * (FULL + FACE.bounceGain * Math.min(bounce, FULL));
     this.#begin(goal);
     if (input.dt > FACE.tiny) {
       this.#settle(goal, input.dt, dampingOf(bounce));
@@ -119,16 +124,17 @@ export class FaceState {
     }
     this.#browOn = true;
     this.#browX = goal;
-    this.#browV = ZERO;
+    this.#browV = NO_AMOUNT;
   };
 
   readonly #settle = (goal: number, dt: number, damping: number): void => {
     const omega = TAU * FACE.bounceRate;
-    const steps = Math.max(ONE, Math.ceil(dt / FACE.substep));
+    const steps = Math.max(FULL, Math.ceil(dt / FACE.substep));
     const step = dt / steps;
-    for (let index = ZERO; index < steps; index += ONE) {
+    for (let index = START; index < steps; index += STEP) {
       this.#browV +=
-        (omega * omega * (goal - this.#browX) - TWO * damping * omega * this.#browV) * step;
+        (omega * omega * (goal - this.#browX) - CRITICAL_DAMPING * damping * omega * this.#browV) *
+        step;
       this.#browX += this.#browV * step;
     }
   };
@@ -136,24 +142,24 @@ export class FaceState {
   readonly #rest = (input: FaceInput): void => {
     const face = this.#face;
     const { ex } = input;
-    face.eyeTilt = Num.clamp(face.eyeTilt + ex.eyeTilt, -ONE, ONE);
-    face.eyeJito = Num.clamp(face.eyeJito + ex.eyeJito, ZERO, ONE);
-    face.eyeShut = Num.clamp(face.eyeShut + ex.eyeShut, ZERO, ONE);
-    face.irisSize = Num.clamp(face.irisSize + ex.irisSize, -ONE, ONE);
-    face.cheek = Num.clamp(face.cheek + ex.cheek, ZERO, ONE);
-    face.browForm = Num.clamp(face.browForm + ex.browForm, -FACE.browMax, FACE.browMax);
+    face.eyeTilt = Curves.clamp(face.eyeTilt + ex.eyeTilt, -FULL, FULL);
+    face.eyeJito = Curves.clamp(face.eyeJito + ex.eyeJito, NO_AMOUNT, FULL);
+    face.eyeShut = Curves.clamp(face.eyeShut + ex.eyeShut, NO_AMOUNT, FULL);
+    face.irisSize = Curves.clamp(face.irisSize + ex.irisSize, -FULL, FULL);
+    face.cheek = Curves.clamp(face.cheek + ex.cheek, NO_AMOUNT, FULL);
+    face.browForm = Curves.clamp(face.browForm + ex.browForm, -FACE.browMax, FACE.browMax);
     this.#mouth(input);
   };
 
   readonly #mouth = (input: FaceInput): void => {
     const face = this.#face;
     const { ex } = input;
-    const micScale = Number(input.micOn) * FACE.micOpen + Number(!input.micOn) * ONE;
-    face.mouthOpen = Num.clamp(face.mouthOpen + ex.mouthOpen * micScale, ZERO, ONE);
+    const micScale = Number(input.micOn) * FACE.micOpen + Number(!input.micOn) * FULL;
+    face.mouthOpen = Curves.clamp(face.mouthOpen + ex.mouthOpen * micScale, NO_AMOUNT, FULL);
     face.mouthFormBase = face.mouthForm;
-    face.mouthForm = Num.clamp(face.mouthForm + ex.mouthForm, -FACE.browMax, FACE.browMax);
+    face.mouthForm = Curves.clamp(face.mouthForm + ex.mouthForm, -FACE.browMax, FACE.browMax);
     face.mouthWidth *= ex.mouthWidth;
-    face.mouthWave = Num.clamp(face.mouthWave + ex.mouthWave, ZERO, ONE);
-    face.mouthTongue = Num.clamp(face.mouthTongue + ex.mouthTongue, ZERO, ONE);
+    face.mouthWave = Curves.clamp(face.mouthWave + ex.mouthWave, NO_AMOUNT, FULL);
+    face.mouthTongue = Curves.clamp(face.mouthTongue + ex.mouthTongue, NO_AMOUNT, FULL);
   };
 }

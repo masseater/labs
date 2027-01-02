@@ -1,7 +1,7 @@
 import { Effect, FileSystem, Option, Path, Record as Rec, String as Str, pipe } from "effect";
 import type { Connect, Plugin } from "vite";
 
-import { ensureUpstream, runtime } from "#/api/index.ts";
+import { ensureUpstream, runtime } from "./upstream.ts";
 
 /** @hime5 utsushimi.vite-plugin.mount */
 const MOUNT = "/upstream/";
@@ -10,13 +10,16 @@ const MOUNT = "/upstream/";
 const INDEX = "index.html";
 
 /** @hime5 utsushimi.vite-plugin.init-tag */
-const INIT_TAG = '<script type="module" src="/src/serve-upstream/harness-init.ts"></script>';
+const INIT_TAG = `<script type="module" src="/@fs${new URL("./harness-init.ts", import.meta.url).pathname}"></script>`;
 
 /** @hime5 utsushimi.vite-plugin.found */
 const FOUND = 200;
 
 /** @hime5 utsushimi.vite-plugin.not-found */
 const NOT_FOUND = 404;
+
+/** @hime5 utsushimi.vite-plugin.failed */
+const FAILED = 500;
 
 /** @hime5 utsushimi.vite-plugin.base */
 const BASE = "http://localhost";
@@ -98,7 +101,10 @@ export const route =
   (request, response) => {
     pipe(
       answer(directory, { url: request.url ?? ROOT, inject }),
-      Effect.orElseSucceed(() => MISSING),
+      Effect.match({
+        onFailure: (error): Reply => ({ status: FAILED, type: "text/plain", body: String(error) }),
+        onSuccess: (reply): Reply => reply,
+      }),
       Effect.flatMap((reply) =>
         Effect.sync(() => {
           response.writeHead(reply.status, { "content-type": reply.type });
@@ -113,7 +119,7 @@ export const serveUpstream = (directory: string): Plugin => ({
   name: "utsushimi-serve-upstream",
   configureServer: (server) =>
     pipe(
-      Effect.promise(() => ensureUpstream(directory)),
+      ensureUpstream(directory),
       Effect.andThen(
         Effect.sync(() => {
           server.middlewares.use(MOUNT, route({ directory, inject: true }));

@@ -49,13 +49,12 @@ const open = Effect.gen(function* open() {
   return opened;
 });
 
-const close = ({ stream, context }: Opened): Effect.Effect<void> =>
-  Effect.gen(function* release() {
-    for (const track of stream.getTracks()) {
-      track.stop();
-    }
-    yield* Effect.promise(() => context.close());
-  });
+const close = Effect.fn(function* close({ stream, context }: Opened): Effect.fn.Return<void> {
+  for (const track of stream.getTracks()) {
+    track.stop();
+  }
+  yield* Effect.promise(() => context.close());
+});
 
 const reader =
   (settings: LipControls) =>
@@ -70,16 +69,15 @@ const reader =
           dt,
         );
       },
-      calibrate: (vowel, millis) =>
-        Effect.gen(function* calibrate() {
-          tracker.gather();
-          yield* Effect.sleep(Duration.millis(millis));
-          const learned = tracker.learned();
-          if (Option.isSome(learned)) {
-            settings.learn(vowel, learned.value);
-          }
-          return learned;
-        }),
+      calibrate: Effect.fn(function* calibrate(vowel, millis) {
+        tracker.gather();
+        yield* Effect.sleep(Duration.millis(millis));
+        const learned = tracker.learned();
+        if (Option.isSome(learned)) {
+          settings.learn(vowel, learned.value);
+        }
+        return learned;
+      }),
     };
   };
 

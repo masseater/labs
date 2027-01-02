@@ -1,8 +1,9 @@
 import { Option } from "effect";
 
-import { ONE, ZERO } from "#/consts.ts";
+import { FULL, NO_AMOUNT } from "#/consts.ts";
 
-import { NO_PIXELS } from "./unbound.ts";
+/** @hime5 utsushimi.targets.no-pixels */
+const NO_PIXELS = Option.getOrNull(Option.none<ArrayBufferView>());
 
 /** @hime5 utsushimi.targets.level */
 const LEVEL = 0;
@@ -45,7 +46,7 @@ const allocateTarget = (gl: WebGL2RenderingContext, target: Target, size: Size):
     gl.RGBA,
     size.width,
     size.height,
-    ZERO,
+    NO_AMOUNT,
     gl.RGBA,
     gl.UNSIGNED_BYTE,
     NO_PIXELS,
@@ -62,7 +63,7 @@ const allocateTarget = (gl: WebGL2RenderingContext, target: Target, size: Size):
 };
 
 const windowPixels = (): Size => {
-  const ratio = Math.min(devicePixelRatio || ONE, MAX_PIXEL_RATIO);
+  const ratio = Math.min(devicePixelRatio || FULL, MAX_PIXEL_RATIO);
   return {
     width: Math.max(SMALLEST, Math.round(innerWidth * ratio)),
     height: Math.max(SMALLEST, Math.round(innerHeight * ratio)),

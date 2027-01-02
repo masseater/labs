@@ -7,14 +7,6 @@ import { UPSTREAM_CACHE, serveUpstream } from "./src/serve-upstream/index.ts";
 
 export default defineConfig({
   ...browserTest({ width: VIEW_SIZE, height: VIEW_SIZE }),
-  msch: {
-    fallow: {
-      dynamicallyLoaded: [
-        "src/serve-upstream/harness-init.ts",
-        "src/compare-upstream/port-page.ts",
-      ],
-    },
-  },
   plugins: [serveUpstream(UPSTREAM_CACHE)],
   optimizeDeps: { include: ["@mediapipe/tasks-vision", "@r_masseater/quinvaro", "twgl.js"] },
   run: {

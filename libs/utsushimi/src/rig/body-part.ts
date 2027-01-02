@@ -1,14 +1,13 @@
 import { Branch } from "#/branch.ts";
-import { ONE, ZERO } from "#/consts.ts";
-import { FACE, NONE } from "#/gl/index.ts";
+import { FULL, NO_AMOUNT } from "#/consts.ts";
+import { FACE, UNMASKED } from "#/gl/index.ts";
 import type { Selector } from "#/gl/index.ts";
-import { Num } from "#/num.ts";
+import { Curves } from "#/num.ts";
 import { Vec } from "#/vec.ts";
 
-import type { Rig } from "./clump.ts";
 import { earDeform } from "./frame.ts";
-import { Geometry } from "./geometry.ts";
-import { HEAD } from "./head.ts";
+import type { Rig } from "./hair-sway/index.ts";
+import { Geometry, HEAD } from "./head-space/index.ts";
 import { PART_DEFAULTS } from "./part.ts";
 import type { Part } from "./part.ts";
 
@@ -40,14 +39,15 @@ const neckX = (complete: boolean, at: Vec): number => {
   }
   return (
     HEAD.bodyX +
-    (at.x - HEAD.bodyX) * Num.lerp(NECK.pinch, ONE, Num.sstep(NECK.pinchFrom, NECK.pinchTo, at.y))
+    (at.x - HEAD.bodyX) *
+      Curves.lerp(NECK.pinch, FULL, Curves.sstep(NECK.pinchFrom, NECK.pinchTo, at.y))
   );
 };
 
-const followHead = (rig: Rig, at: Vec, from: Vec): void => {
-  const weight = (ONE - Num.sstep(NECK.followFrom, NECK.followTo, from.y)) * NECK.follow;
-  if (weight <= ZERO) {
-    return;
+const followHead = (rig: Rig, at: Vec, from: Vec): Vec => {
+  const weight = (FULL - Curves.sstep(NECK.followFrom, NECK.followTo, from.y)) * NECK.follow;
+  if (weight <= NO_AMOUNT) {
+    return at;
   }
   const { pose } = rig.head;
   const rx = from.x - HEAD.rollX;
@@ -56,17 +56,17 @@ const followHead = (rig: Rig, at: Vec, from: Vec): void => {
     HEAD.rollX + rx * pose.cosR - ry * pose.sinR + pose.offsetX,
     HEAD.rollY + rx * pose.sinR + ry * pose.cosR + pose.offsetY,
   );
-  at.set(Num.lerp(at.x, headPoint.x, weight), Num.lerp(at.y, headPoint.y, weight));
+  return at.set(Curves.lerp(at.x, headPoint.x, weight), Curves.lerp(at.y, headPoint.y, weight));
 };
 
-const hideUnderChin = (rig: Rig, at: Vec, from: Vec): void => {
-  const hide = ONE - Num.sstep(NECK.hideFrom, NECK.hideTo, from.y);
-  if (hide <= ZERO) {
-    return;
+const hideUnderChin = (rig: Rig, at: Vec, from: Vec): Vec => {
+  const hide = FULL - Curves.sstep(NECK.hideFrom, NECK.hideTo, from.y);
+  if (hide <= NO_AMOUNT) {
+    return at;
   }
   Geometry.surfMap(rig.head, rig.surfaces.skin, skinPoint.copy(from));
   Geometry.headPose(rig.head, skinPoint);
-  at.set(Num.lerp(at.x, skinPoint.x, hide), Num.lerp(at.y, skinPoint.y, hide));
+  return at.set(Curves.lerp(at.x, skinPoint.x, hide), Curves.lerp(at.y, skinPoint.y, hide));
 };
 
 const neckPart = (rig: Rig, complete: boolean): Part => {
@@ -112,7 +112,7 @@ const contourPart = (rig: Rig, name: string): Part => {
   return {
     ...PART_DEFAULTS,
     cell: Branch.pick(line, CELL.line, CELL.contour),
-    first: Branch.pick(line || name === "輪郭ベース", NONE, FACE),
+    first: Branch.pick(line || name === "輪郭ベース", UNMASKED, FACE),
     deform: (at): void => {
       Geometry.surfMap(rig.head, surface, at);
       Geometry.headPose(rig.head, at);

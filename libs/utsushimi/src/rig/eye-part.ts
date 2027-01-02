@@ -1,18 +1,18 @@
 import { Array as Arr, String as Str, pipe, Number as Numeric } from "effect";
 
 import { Branch } from "#/branch.ts";
-import { FOUR, HALF, ONE, TWO, ZERO } from "#/consts.ts";
+import { FULL, MIDPOINT, NO_AMOUNT, SQUARE } from "#/consts.ts";
 import { EYE_L, EYE_R, FACE } from "#/gl/index.ts";
 import type { Selector } from "#/gl/index.ts";
-import { Num } from "#/num.ts";
+import { Curves } from "#/num.ts";
 import { Vec } from "#/vec.ts";
 
 import type { Eye } from "./eye.ts";
-import { EYE_SIDE } from "./key-eye-build.ts";
-import type { EyeSide } from "./key-eye-build.ts";
+import { EYE_SIDE } from "./key-picture/index.ts";
+import type { EyeSide } from "./key-picture/index.ts";
+import type { Layer } from "./load-avatar/index.ts";
 import { PART_DEFAULTS } from "./part.ts";
 import type { Part, Scene } from "./part.ts";
-import type { Layer } from "./spec.ts";
 
 /** @hime5 utsushimi.eye-part.iris */
 const IRIS = /瞳ベース|瞳孔|^ハイライト|ハート|しいたけ|ぐるぐる|闇/u;
@@ -22,6 +22,7 @@ const PUPIL_HIDERS: Arr.NonEmptyReadonlyArray<string> = ["ハート", "しいた
 
 /** @hime5 utsushimi.eye-part.lens */
 const LENS = {
+  gain: 4,
   power: 2.2,
   sizeX: 0.32,
   sizeY: 0.28,
@@ -54,47 +55,47 @@ const lensWeight = (eye: Eye, at: Vec): number => {
   const dx = at.x - eye.centerX;
   const dy = at.y - eye.centerY;
   const spread = (dx * dx) / (lensX * lensX) + (dy * dy) / (lensY * lensY);
-  if (spread < ONE) {
-    return (ONE - spread) ** LENS.power;
+  if (spread < FULL) {
+    return (FULL - spread) ** LENS.power;
   }
-  return ZERO;
+  return NO_AMOUNT;
 };
 
 const irisDeform = (scene: Scene, eye: Eye, highlight: boolean): Part["deform"] => {
-  const lag = Branch.pick(highlight, LENS.highlightLag, ONE);
-  const jiggle = Branch.pick(highlight, LENS.highlightJig, ONE);
+  const lag = Branch.pick(highlight, LENS.highlightLag, FULL);
+  const jiggle = Branch.pick(highlight, LENS.highlightJig, FULL);
   return (at) => {
     const { jig, state } = eye;
     const { eyeTune, user } = scene;
     const weight = lensWeight(eye, at);
     const puru = eyeTune.puru * user.puru;
-    const lens = eyeTune.lens * user.puru * weight * FOUR;
-    const shimmer = eyeTune.shimmer * user.puru * FOUR * weight * jig.shimmer;
-    const grow = ONE + LENS.iris * scene.face.irisSize;
+    const lens = eyeTune.lens * user.puru * weight * LENS.gain;
+    const shimmer = eyeTune.shimmer * user.puru * LENS.gain * weight * jig.shimmer;
+    const grow = FULL + LENS.iris * scene.face.irisSize;
     at.set(
       eye.centerX +
         (at.x - eye.centerX) *
-          (ONE + puru * jig.px * (LENS.base + lens * LENS.sizeX) + shimmer) *
+          (FULL + puru * jig.px * (LENS.base + lens * LENS.sizeX) + shimmer) *
           grow +
         jig.jx * jiggle +
         state.gazeX * LENS.gazeX * lag,
       eye.centerY +
         (at.y - eye.centerY) *
-          (ONE + puru * jig.py * (LENS.base + lens * LENS.sizeY) - shimmer * LENS.squeeze) *
+          (FULL + puru * jig.py * (LENS.base + lens * LENS.sizeY) - shimmer * LENS.squeeze) *
           grow +
         jig.jy * jiggle +
         state.gazeY * LENS.gazeY * lag +
-        (ONE - Math.min(state.open, ONE)) * LENS.drop,
+        (FULL - Math.min(state.open, FULL)) * LENS.drop,
     );
     eye.group.apply(at);
   };
 };
 
 const pupilAlpha = (scene: Scene): number =>
-  ONE -
+  FULL -
   pipe(
     PUPIL_HIDERS,
-    Arr.map((name) => scene.diffs.get(name) ?? ZERO),
+    Arr.map((name) => scene.diffs.get(name) ?? NO_AMOUNT),
     Arr.max(Numeric.Order),
   );
 
@@ -108,7 +109,7 @@ const irisPart = (scene: Scene, layer: Layer, side: EyeSide): Part => ({
     if (Str.startsWith("瞳孔")(layer.name)) {
       return pupilAlpha(scene);
     }
-    return ONE;
+    return FULL;
   },
 });
 
@@ -128,9 +129,9 @@ const lidPart = (scene: Scene, layer: Layer, side: EyeSide): Part => {
     },
     alpha: (): number => {
       if (white) {
-        return Num.sstep(WHITE.from, WHITE.to, eye.keyEye.apert);
+        return Curves.sstep(WHITE.from, WHITE.to, eye.keyEye.apert);
       }
-      return ONE;
+      return FULL;
     },
   };
 };
@@ -144,7 +145,7 @@ const eyePart = (scene: Scene, layer: Layer, side: EyeSide): Part => {
 
 const browPart = (scene: Scene, layer: Layer, side: EyeSide): Part => {
   const group = scene.brows[side];
-  const turn = Branch.pick(side === EYE_SIDE.right, ONE, -ONE);
+  const turn = Branch.pick(side === EYE_SIDE.right, FULL, -FULL);
   const amp = scene.spec.browAmp ?? BROW.defaultAmp;
   return {
     ...PART_DEFAULTS,
@@ -157,7 +158,9 @@ const browPart = (scene: Scene, layer: Layer, side: EyeSide): Part => {
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
       const bend =
-        -face.browForm * BROW.bend * (ONE - Math.min(ONE, (lx / (HALF * layer.width)) ** TWO));
+        -face.browForm *
+        BROW.bend *
+        (FULL - Math.min(FULL, (lx / (MIDPOINT * layer.width)) ** SQUARE));
       group.apply(
         at.set(
           group.anchorX + lx * cos - ly * sin,
@@ -177,10 +180,10 @@ const eyeFollowPart = (scene: Scene, first: Selector): Part => {
     cell: FOLLOW.cell,
     first,
     deform: (at): void => {
-      const weight = Num.sstep(centerX - FOLLOW.blend, centerX + FOLLOW.blend, at.x);
+      const weight = Curves.sstep(centerX - FOLLOW.blend, centerX + FOLLOW.blend, at.x);
       scene.eyes.R.group.apply(right.copy(at));
       scene.eyes.L.group.apply(left.copy(at));
-      at.set(Num.lerp(right.x, left.x, weight), Num.lerp(right.y, left.y, weight));
+      at.set(Curves.lerp(right.x, left.x, weight), Curves.lerp(right.y, left.y, weight));
     },
   };
 };

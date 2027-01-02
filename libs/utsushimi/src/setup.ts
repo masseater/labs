@@ -156,11 +156,12 @@ const placedView = (
 const restoreRig = (
   puppet: Option.Option<Puppet>,
   at: { readonly keys: ModelKeys; readonly tuning: Tuning; readonly set: ViewerQuery["set"] },
-): void => {
+): Option.Option<Puppet> => {
   for (const made of Option.toArray(puppet)) {
     Tunings.loadUser(at.keys, { user: at.tuning.user, list: made.physics, set: at.set });
     Tunings.loadPhys(at.keys, made.physics, at.set);
   }
+  return puppet;
 };
 
 const stage = (

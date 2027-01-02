@@ -1,7 +1,7 @@
 import type { HtmlTagDescriptor, Plugin } from "vite-plus";
 
 /** @hime5 labs.view-transitions.stylesheet */
-const STYLESHEET = "#/vite/view-transition.css";
+const STYLESHEET = new URL("./view-transition.css", import.meta.url).pathname;
 
 /** @hime5 labs.view-transitions.view-transition-tags */
 export const viewTransitionTags: readonly HtmlTagDescriptor[] = [
