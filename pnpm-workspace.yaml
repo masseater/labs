@@ -15,7 +15,7 @@ catalog:
   "@effect/platform-node": 4.2.3
   "@effect/vitest": 4.2.3
   "@fontsource/dela-gothic-one": 6.0.1
-  "@fontsource/ibm-plex-mono": 6.0.1
+  "@fontsource/ibm-plex-mono": 6.0.2
   "@fontsource/shippori-mincho-b1": 6.0.1
   "@fontsource/zen-kaku-gothic-new": 6.0.1
   "@mediapipe/tasks-vision": 1.5.0
